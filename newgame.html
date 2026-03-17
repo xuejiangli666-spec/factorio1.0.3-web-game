@@ -1,0 +1,3150 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>异星工厂 - 虫族威胁</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #2a2a3a 0%, #353545 50%, #2f2f3a 100%);
+            min-height: 100vh;
+            color: #e0e0e0;
+            overflow-x: hidden;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 15px;
+        }
+        .header {
+            background: rgba(35, 35, 45, 0.95);
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(80, 80, 100, 0.3);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            color: #5dade2;
+            font-size: 1.6rem;
+        }
+        .threat-level {
+            background: linear-gradient(90deg, #5dade2, #3498db);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            color: #fff;
+        }
+        .tab-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            background: rgba(35, 35, 45, 0.8);
+            padding: 10px;
+            border-radius: 10px;
+        }
+        .tab-btn {
+            padding: 10px 16px;
+            background: rgba(60, 60, 70, 0.6);
+            border: 1px solid rgba(100, 100, 110, 0.3);
+            border-radius: 8px;
+            color: #b0b0b0;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 0.9rem;
+        }
+        .tab-btn:hover {
+            background: rgba(80, 90, 100, 0.7);
+            transform: translateY(-2px);
+        }
+        .tab-btn.active {
+            background: rgba(93, 173, 226, 0.8);
+            color: #fff;
+            border-color: rgba(93, 173, 226, 0.5);
+        }
+        .page-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+        .page-content.active {
+            display: block;
+        }
+        .main-layout {
+            display: grid;
+            grid-template-columns: 280px 1fr 280px;
+            gap: 15px;
+            min-height: calc(100vh - 200px);
+        }
+        .sidebar-left, .sidebar-right {
+            position: sticky;
+            top: 15px;
+            height: fit-content;
+            max-height: calc(100vh - 30px);
+            overflow-y: auto;
+        }
+        .sidebar-left::-webkit-scrollbar, .sidebar-right::-webkit-scrollbar {
+            width: 6px;
+        }
+        .sidebar-left::-webkit-scrollbar-thumb, .sidebar-right::-webkit-scrollbar-thumb {
+            background: rgba(100, 100, 110, 0.5);
+            border-radius: 3px;
+        }
+        .main-content {
+            min-width: 0;
+        }
+        .resource-sidebar .res-item {
+            padding: 8px 10px;
+            font-size: 0.9rem;
+        }
+        .resource-sidebar .res-item .res-value {
+            font-size: 1rem;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        @keyframes glow {
+            0%, 100% { box-shadow: 0 0 5px rgba(93, 173, 226, 0.5); }
+            50% { box-shadow: 0 0 20px rgba(93, 173, 226, 0.8); }
+        }
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        @keyframes countdown-pulse {
+            0%, 100% { transform: scale(1); color: #f39c12; }
+            50% { transform: scale(1.1); color: #f1c40f; }
+        }
+        @keyframes countdown-urgent {
+            0%, 100% { transform: scale(1); color: #e67e22; text-shadow: 0 0 10px rgba(230, 126, 34, 0.8); }
+            50% { transform: scale(1.15); color: #d35400; text-shadow: 0 0 20px rgba(211, 84, 0, 1); }
+        }
+        .panel {
+            background: rgba(55, 55, 70, 0.95);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid rgba(100, 100, 120, 0.3);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .panel h3 {
+            color: #5dade2;
+            margin-bottom: 12px;
+            font-size: 1.1rem;
+            border-bottom: 1px solid rgba(93, 173, 226, 0.3);
+            padding-bottom: 8px;
+        }
+        .panel.collapsible h3 {
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            user-select: none;
+            transition: all 0.3s ease;
+        }
+        .panel.collapsible h3:hover {
+            background: rgba(93, 173, 226, 0.1);
+            border-radius: 6px;
+            padding: 8px;
+            margin: -8px -8px 12px -8px;
+        }
+        .toggle-icon {
+            font-size: 0.9rem;
+            transition: transform 0.3s ease;
+            color: #9090a0;
+        }
+        .panel.collapsed .toggle-icon {
+            transform: rotate(-90deg);
+        }
+        .panel-content {
+            overflow: hidden;
+            transition: max-height 0.3s ease, opacity 0.3s ease;
+            max-height: 2000px;
+            opacity: 1;
+        }
+        .panel.collapsed .panel-content {
+            max-height: 0;
+            opacity: 0;
+        }
+        .manual-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+        .btn-action {
+            padding: 12px 20px;
+            background: rgba(93, 173, 226, 0.7);
+            border: 1px solid rgba(93, 173, 226, 0.4);
+            border-radius: 8px;
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+        }
+        .btn-action:hover {
+            background: rgba(93, 173, 226, 0.9);
+            transform: translateY(-2px);
+        }
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 12px;
+        }
+        .category-card {
+            background: rgba(65, 65, 80, 0.9);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid rgba(120, 120, 140, 0.3);
+        }
+        .category-card h4 {
+            color: #5dade2;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            background: rgba(50, 50, 60, 0.5);
+            border-radius: 6px;
+        }
+        .item-info {
+            flex: 1;
+        }
+        .item-name {
+            font-weight: bold;
+            color: #d0d0d0;
+        }
+        .item-desc {
+            font-size: 0.75rem;
+            color: #9090a0;
+        }
+        .btn-craft {
+            padding: 8px 16px;
+            background: linear-gradient(135deg, #5dade2, #3498db);
+            border: 2px solid rgba(93, 173, 226, 0.6);
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .btn-craft:hover {
+            background: linear-gradient(135deg, #85c1e9, #5dade2);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(93, 173, 226, 0.4);
+        }
+        .btn-craft:disabled {
+            background: rgba(80, 80, 90, 0.6);
+            border-color: rgba(100, 100, 110, 0.4);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .res-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+        }
+        .res-item {
+            background: rgba(70, 70, 85, 0.85);
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-left: 3px solid;
+            transition: all 0.3s ease;
+        }
+        .res-item:hover {
+            transform: translateX(5px);
+            background: rgba(80, 80, 95, 0.95);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .res-value {
+            font-weight: bold;
+            color: #5dade2;
+            transition: all 0.3s ease;
+        }
+        .res-item:hover .res-value {
+            transform: scale(1.1);
+        }
+        /* 资源颜色 - 柔和色调 */
+        .res-铁矿 { border-left-color: #A08070 !important; }
+        .res-铁矿 .res-value { color: #B09080; }
+        .res-铜矿 { border-left-color: #C4956A !important; }
+        .res-铜矿 .res-value { color: #D4A57A; }
+        .res-煤矿 { border-left-color: #5A5A5A !important; }
+        .res-煤矿 .res-value { color: #7A7A7A; }
+        .res-石矿 { border-left-color: #9B9B9B !important; }
+        .res-石矿 .res-value { color: #ABABAB; }
+        .res-木材 { border-left-color: #7A9B76 !important; }
+        .res-木材 .res-value { color: #8AAB86; }
+        .res-水 { border-left-color: #6A9BC4 !important; }
+        .res-水 .res-value { color: #7AABD4; }
+        .res-原油 { border-left-color: #6B5B73 !important; }
+        .res-原油 .res-value { color: #8B7B93; }
+        .res-铀矿 { border-left-color: #7D9B76 !important; }
+        .res-铀矿 .res-value { color: #8DAB86; }
+        /* 产品颜色 - 柔和色调 */
+        .res-铁板 { border-left-color: #B09090 !important; }
+        .res-铁板 .res-value { color: #C0A0A0; }
+        .res-铜板 { border-left-color: #C4A58A !important; }
+        .res-铜板 .res-value { color: #D4B59A; }
+        .res-铁齿轮 { border-left-color: #A08080 !important; }
+        .res-铁齿轮 .res-value { color: #B09090; }
+        .res-石砖 { border-left-color: #A0A0A0 !important; }
+        .res-石砖 .res-value { color: #B0B0B0; }
+        .res-铜线 { border-left-color: #D4B59A !important; }
+        .res-铜线 .res-value { color: #E4C5AA; }
+        .res-电路板 { border-left-color: #7A9B7A !important; }
+        .res-电路板 .res-value { color: #8AAB8A; }
+        .res-红色科技瓶 { border-left-color: #B08080 !important; }
+        .res-红色科技瓶 .res-value { color: #C09090; }
+        .enemy-panel {
+            background: linear-gradient(135deg, rgba(93, 173, 226, 0.2), rgba(52, 152, 219, 0.2));
+            border: 1px solid rgba(93, 173, 226, 0.3);
+        }
+        .enemy-status {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        .enemy-stat {
+            background: rgba(50, 50, 60, 0.7);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+        .enemy-stat label {
+            font-size: 0.8rem;
+            color: #9090a0;
+        }
+        .enemy-stat value {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #5dade2;
+        }
+        #attack-timer {
+            display: inline-block;
+            transition: all 0.3s ease;
+        }
+        #attack-timer.countdown-active {
+            animation: countdown-pulse 1s ease infinite;
+        }
+        #attack-timer.countdown-urgent {
+            animation: countdown-urgent 0.5s ease infinite;
+            font-weight: bold;
+        }
+        .machine-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 12px;
+        }
+        .machine-card {
+            background: rgba(45, 45, 55, 0.8);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid rgba(80, 80, 100, 0.25);
+            transition: all 0.3s ease;
+        }
+        .machine-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+            border-color: rgba(93, 173, 226, 0.4);
+        }
+        .machine-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .machine-header b {
+            color: #5dade2;
+        }
+        .count {
+            background: rgba(93, 173, 226, 0.5);
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 0.9rem;
+            color: #fff;
+        }
+        .machine-stats {
+            font-size: 0.75rem;
+            color: #9090a0;
+            margin-bottom: 8px;
+        }
+        .btn-build {
+            padding: 8px 16px;
+            background: rgba(93, 173, 226, 0.7);
+            border: 1px solid rgba(93, 173, 226, 0.4);
+            border-radius: 6px;
+            color: #fff;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.2s ease;
+        }
+        .btn-build:hover {
+            background: rgba(93, 173, 226, 0.9);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(93, 173, 226, 0.4);
+        }
+        .btn-build:active {
+            transform: translateY(0);
+        }
+        .log-container {
+            background: rgba(30, 30, 40, 0.95);
+            border-radius: 10px;
+            padding: 12px;
+            height: 150px;
+            overflow-y: auto;
+            font-family: 'Consolas', monospace;
+            font-size: 0.85rem;
+            border: 1px solid rgba(80, 80, 100, 0.3);
+        }
+        .log-container div {
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(60, 60, 70, 0.3);
+            color: #a0a0b0;
+            animation: slideIn 0.3s ease;
+        }
+        .log-container div.warning { color: #f39c12; animation: pulse 0.5s ease; }
+        .log-container div.danger { color: #e67e22; animation: glow 1s ease infinite; }
+        .log-container div.success { color: #27ae60; }
+        .power-panel {
+            background: linear-gradient(135deg, rgba(243, 156, 18, 0.2), rgba(241, 196, 15, 0.2));
+            border: 1px solid rgba(243, 156, 18, 0.4);
+            border-radius: 10px;
+            padding: 10px 15px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .power-stat {
+            text-align: center;
+        }
+        .power-stat label {
+            font-size: 0.75rem;
+            color: #9090a0;
+            display: block;
+        }
+        .power-stat value {
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #f39c12;
+        }
+        .steam-bar {
+            width: 150px;
+            height: 8px;
+            background: rgba(50, 50, 60, 0.8);
+            border-radius: 4px;
+            overflow: hidden;
+            display: inline-block;
+            vertical-align: middle;
+        }
+        .steam-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #3498db, #5dade2);
+            transition: width 0.3s;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏭 异星工厂 - 虫族威胁</h1>
+            <div class="power-panel" id="power-panel">
+                <div class="power-stat">
+                    <label>⚡ 发电</label>
+                    <value id="power-gen">0 kw</value>
+                </div>
+                <div class="power-stat">
+                    <label>💨 蒸汽</label>
+                    <div class="steam-bar">
+                        <div class="steam-fill" id="steam-bar" style="width: 0%"></div>
+                    </div>
+                    <span id="steam-amount" style="font-size: 0.8rem; color: #5dade2;">0</span>
+                </div>
+            </div>
+            <div class="threat-level" id="threat-level">⚠️ 威胁等级: 1</div>
+        </div>
+
+        <!-- 自动保存指示器 -->
+        <div id="autosave-indicator" style="position: fixed; top: 10px; right: 10px; background: rgba(39, 174, 96, 0.9); color: white; padding: 8px 15px; border-radius: 5px; font-size: 0.85rem; opacity: 0; transition: opacity 0.3s; z-index: 9999;">
+            💾 自动保存中...
+        </div>
+
+        <div class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('resources', this)">📦 资源</button>
+            <button class="tab-btn" onclick="switchTab('logistics', this)">📋 物流</button>
+            <button class="tab-btn" onclick="switchTab('production', this)">🏭 生产</button>
+            <button class="tab-btn" onclick="switchTab('intermediate', this)">⚙️ 中间产品</button>
+            <button class="tab-btn" onclick="switchTab('combat', this)">⚔️ 战斗</button>
+            <button class="tab-btn" onclick="switchTab('tech', this)">🔬 科技</button>
+            <button class="tab-btn" onclick="switchTab('enemy', this)">👾 虫族</button>
+            <div style="margin-left: auto; display: flex; gap: 8px;">
+                <button class="tab-btn" onclick="saveGameManual()" style="background: linear-gradient(135deg, #27ae60, #2ecc71);">💾 保存</button>
+                <button class="tab-btn" onclick="resetGame()" style="background: linear-gradient(135deg, #e74c3c, #c0392b);">🔄 重置</button>
+            </div>
+        </div>
+
+        <!-- 主布局 -->
+        <div class="main-layout">
+            <!-- 左侧资源库存 -->
+            <div class="sidebar-left resource-sidebar">
+                <div class="panel">
+                    <h3>📦 资源库存</h3>
+                    <div class="res-grid" id="resource-list-sidebar"></div>
+                </div>
+            </div>
+
+            <!-- 中间内容区 -->
+            <div class="main-content">
+                <!-- 资源页面 -->
+                <div id="page-resources" class="page-content active">
+                    <div class="panel">
+                        <h3>⛏️ 手动采集</h3>
+                        <div class="manual-actions">
+                            <button class="btn-action" onclick="manualMine('铁矿')">🪨 铁矿</button>
+                            <button class="btn-action" onclick="manualMine('铜矿')">🪨 铜矿</button>
+                            <button class="btn-action" onclick="manualMine('石矿')">🪨 石矿</button>
+                            <button class="btn-action" onclick="manualMine('煤矿')">⚫ 煤矿</button>
+                            <button class="btn-action" onclick="manualMine('木材')">🌲 木材</button>
+                            <button class="btn-action" onclick="manualMine('水')">💧 抽水</button>
+                        </div>
+                    </div>
+                    <div class="panel">
+                        <h3>📦 资源库存</h3>
+                        <div class="res-grid" id="resource-list"></div>
+                    </div>
+                </div>
+
+                <!-- 物流页面 -->
+                <div id="page-logistics" class="page-content">
+                    <div class="panel">
+                        <h3>📋 物流制作</h3>
+                        <div class="category-grid" id="logistics-list"></div>
+                    </div>
+                </div>
+
+        <!-- 生产页面 -->
+        <div id="page-production" class="page-content">
+            <div class="panel collapsible" data-panel-id="production-craft">
+                <h3 onclick="togglePanel('production-craft')">🏭 制作生产设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-craft">
+                    <div class="category-grid" id="production-list"></div>
+                </div>
+            </div>
+
+            <!-- 采矿与冶炼设备 -->
+            <div class="panel collapsible" data-panel-id="production-mining">
+                <h3 onclick="togglePanel('production-mining')">⛏️ 采矿与冶炼设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-mining">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">⛏️</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">采矿机</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="drill-count">0</span></div>
+                            <div style="display: flex; gap: 4px; justify-content: center;">
+                                <button class="btn-action" onclick="placeMiningDrillBatch(1)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+1</button>
+                                <button class="btn-action" onclick="placeMiningDrillBatch(5)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+5</button>
+                                <button class="btn-action" onclick="placeMiningDrillBatch(10)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+10</button>
+                            </div>
+                        </div>
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">🔥</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">石炉</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="furnace-count">0</span></div>
+                            <div style="display: flex; gap: 4px; justify-content: center;">
+                                <button class="btn-action" onclick="placeFurnaceBatch(1)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+1</button>
+                                <button class="btn-action" onclick="placeFurnaceBatch(5)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+5</button>
+                                <button class="btn-action" onclick="placeFurnaceBatch(10)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+10</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 自动放置设备 -->
+            <div class="panel collapsible" data-panel-id="production-auto">
+                <h3 onclick="togglePanel('production-auto')">⚡ 发电设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-auto">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px;">
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center; cursor: pointer;" onclick="placePump()">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">💧</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">抽水泵</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="pump-count">0</span></div>
+                            <div style="font-size: 0.75rem; color: #3498db;">点击放置</div>
+                        </div>
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center; cursor: pointer;" onclick="placeBoiler()">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">🔥</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">锅炉</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="boiler-count">0</span></div>
+                            <div style="font-size: 0.75rem; color: #3498db;">点击放置</div>
+                        </div>
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center; cursor: pointer;" onclick="placeSteamEngine()">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">⚡</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">蒸汽机</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="steamengine-count">0</span></div>
+                            <div style="font-size: 0.75rem; color: #3498db;">点击放置</div>
+                        </div>
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center; cursor: pointer;" onclick="placeLab()">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">🔬</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">研究中心</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="lab-count">0</span></div>
+                            <div style="font-size: 0.75rem; color: #3498db;">点击放置</div>
+                        </div>
+                        <div class="machine-card" style="background: rgba(50,50,60,0.5); padding: 12px; border-radius: 8px; text-align: center;">
+                            <div style="font-size: 1.5rem; margin-bottom: 5px;">🤖</div>
+                            <div style="font-weight: bold; margin-bottom: 3px;">组装机1型</div>
+                            <div style="font-size: 0.8rem; color: #9090a0; margin-bottom: 8px;">库存: <span id="assembler-count">0</span></div>
+                            <div style="display: flex; gap: 4px; justify-content: center;">
+                                <button class="btn-action" onclick="placeAssemblerBatch(1)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+1</button>
+                                <button class="btn-action" onclick="placeAssemblerBatch(5)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+5</button>
+                                <button class="btn-action" onclick="placeAssemblerBatch(10)" style="padding: 4px 8px; font-size: 0.75rem; flex: 1;">+10</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel collapsible" data-panel-id="production-fuel">
+                <h3 onclick="togglePanel('production-fuel')">⛽ 燃料管理 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-fuel">
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button class="btn-action" onclick="fuelAllMachinesGlobal()" style="flex: 1; min-width: 120px; padding: 8px; font-size: 0.85rem;">⛽ 采矿机</button>
+                        <button class="btn-action" onclick="fuelAllFurnacesGlobal()" style="flex: 1; min-width: 120px; padding: 8px; font-size: 0.85rem;">⛽ 石炉</button>
+                        <button class="btn-action" onclick="fuelAllBoilersGlobal()" style="flex: 1; min-width: 120px; padding: 8px; font-size: 0.85rem;">⛽ 锅炉</button>
+                        <button class="btn-action" onclick="fuelAllGlobal()" style="flex: 1; min-width: 120px; padding: 8px; font-size: 0.85rem; background: linear-gradient(135deg, #27ae60, #2ecc71);">⛽ 全部</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 已放置的机器分类显示 -->
+            <div class="panel collapsible" data-panel-id="production-miners">
+                <h3 onclick="togglePanel('production-miners')">⛏️ 采矿设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-miners">
+                    <div class="machine-grid" id="miner-list">
+                        <div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的采矿设备</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel collapsible" data-panel-id="production-furnaces">
+                <h3 onclick="togglePanel('production-furnaces')">🔥 冶炼设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-furnaces">
+                    <div class="machine-grid" id="furnace-list">
+                        <div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的冶炼设备</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel collapsible" data-panel-id="production-power">
+                <h3 onclick="togglePanel('production-power')">⚡ 发电设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-power">
+                    <div class="machine-grid" id="power-list">
+                        <div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的发电设备</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel collapsible" data-panel-id="production-labs">
+                <h3 onclick="togglePanel('production-labs')">🔬 科研设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-labs">
+                    <div class="machine-grid" id="lab-list">
+                        <div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的科研设备</div>
+                    </div>
+                </div>
+            </div>
+            <div class="panel collapsible" data-panel-id="production-assemblers">
+                <h3 onclick="togglePanel('production-assemblers')">🤖 组装设备 <span class="toggle-icon">▼</span></h3>
+                <div class="panel-content" id="production-assemblers">
+                    <div class="machine-grid" id="assembler-list">
+                        <div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的组装机</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 中间产品页面 -->
+        <div id="page-intermediate" class="page-content">
+            <div class="panel">
+                <h3>⚙️ 中间产品制作</h3>
+                <div class="category-grid" id="intermediate-list"></div>
+            </div>
+        </div>
+
+        <!-- 战斗页面 -->
+        <div id="page-combat" class="page-content">
+            <div class="panel">
+                <h3>⚔️ 战斗装备</h3>
+                <div class="category-grid" id="combat-list"></div>
+            </div>
+        </div>
+
+        <!-- 科技页面 -->
+        <div id="page-tech" class="page-content">
+            <div class="panel">
+                <h3>🔬 科技树</h3>
+                <div id="tech-tree-list"></div>
+            </div>
+            <div class="panel" id="unlocked-items-panel" style="display:none;">
+                <h3>✨ 已解锁物品</h3>
+                <div id="unlocked-items-list"></div>
+            </div>
+        </div>
+
+                <!-- 虫族页面 -->
+                <div id="page-enemy" class="page-content">
+                    <div class="panel enemy-panel">
+                        <h3>👾 虫族部落</h3>
+                        <div class="enemy-status">
+                            <div class="enemy-stat">
+                                <label>虫巢数量</label><br>
+                                <value id="nest-count">3</value>
+                            </div>
+                            <div class="enemy-stat">
+                                <label>虫族单位</label><br>
+                                <value id="bug-count">15</value>
+                            </div>
+                            <div class="enemy-stat">
+                                <label>攻击倒计时</label><br>
+                                <value id="attack-timer">300</value>s
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- 中间内容区结束 -->
+
+            <!-- 右侧日志 -->
+            <div class="sidebar-right">
+                <div class="panel">
+                    <h3>📜 游戏日志</h3>
+                    <div class="log-container" id="game-log"></div>
+                </div>
+            </div>
+        </div>
+        <!-- 主布局结束 -->
+    </div>
+
+<script>
+// 游戏配置
+const CONFIG = {
+    resources: {
+        '铁矿': { icon: '🪨', color: '#A08070', bgColor: 'rgba(160, 128, 112, 0.15)' },
+        '铜矿': { icon: '🪨', color: '#C4956A', bgColor: 'rgba(196, 149, 106, 0.15)' },
+        '石矿': { icon: '🪨', color: '#9B9B9B', bgColor: 'rgba(155, 155, 155, 0.15)' },
+        '煤矿': { icon: '⚫', color: '#5A5A5A', bgColor: 'rgba(90, 90, 90, 0.2)' },
+        '原油': { icon: '🛢️', color: '#6B5B73', bgColor: 'rgba(107, 91, 115, 0.15)' },
+        '铀矿': { icon: '☢️', color: '#7D9B76', bgColor: 'rgba(125, 155, 118, 0.15)' },
+        '木材': { icon: '🌲', color: '#7A9B76', bgColor: 'rgba(122, 155, 118, 0.15)' },
+        '水': { icon: '💧', color: '#6A9BC4', bgColor: 'rgba(106, 155, 196, 0.15)' }
+    },
+    products: {
+        '铁板': { icon: '🔧', color: '#B09090', bgColor: 'rgba(176, 144, 144, 0.15)' },
+        '铜板': { icon: '🔧', color: '#C4A58A', bgColor: 'rgba(196, 165, 138, 0.15)' },
+        '铁齿轮': { icon: '⚙️', color: '#A08080', bgColor: 'rgba(160, 128, 128, 0.15)' },
+        '石砖': { icon: '🧱', color: '#A0A0A0', bgColor: 'rgba(160, 160, 160, 0.15)' },
+        '铜线': { icon: '🔌', color: '#D4B59A', bgColor: 'rgba(212, 181, 154, 0.15)' },
+        '电路板': { icon: '💾', color: '#7A9B7A', bgColor: 'rgba(122, 155, 122, 0.15)' },
+        '红色科技瓶': { icon: '🔴', color: '#B08080', bgColor: 'rgba(176, 128, 128, 0.15)' }
+    },
+
+    items: {
+        // 物流类
+        '基础传送带': {
+            category: 'logistics',
+            recipe: { '铁板': 1, '铁齿轮': 1 },
+            output: 2,
+            time: 0.5,
+            desc: '运载速度: 15个/s'
+        },
+        '石砖': {
+            category: 'logistics',
+            recipe: { '石矿': 2 },
+            output: 1,
+            time: 3.2,
+            madeIn: ['石炉', '钢炉', '电炉'],
+            desc: '建筑材料'
+        },
+
+        // 生产类
+        '热能采矿机': {
+            category: 'production',
+            recipe: { '铁板': 3, '铁齿轮': 3, '石炉': 1 },
+            output: 1,
+            time: 2,
+            stats: '采矿速度: 0.25/s, 污染: 12/m, 能耗: 150kw',
+            fuel: ['木材', '煤矿']
+        },
+        '石炉': {
+            category: 'production',
+            recipe: { '石矿': 5 },
+            output: 1,
+            time: 0.5,
+            stats: '污染: 2/m, 能耗: 90kw',
+            fuel: ['木材', '煤矿']
+        },
+
+        // 中间产品类
+        '铁板': {
+            category: 'intermediate',
+            recipe: { '铁矿': 1 },
+            output: 1,
+            time: 3.2,
+            madeIn: ['石炉', '钢炉', '电炉']
+        },
+        '铜板': {
+            category: 'intermediate',
+            recipe: { '铜矿': 1 },
+            output: 1,
+            time: 3.2,
+            madeIn: ['石炉', '钢炉', '电炉']
+        },
+        '铁齿轮': {
+            category: 'intermediate',
+            recipe: { '铁板': 2 },
+            output: 1,
+            time: 0.5
+        },
+
+        // 科技解锁物品（初始锁定）
+        '铜线': {
+            category: 'intermediate',
+            recipe: { '铜板': 1 },
+            output: 2,
+            time: 0.5,
+            locked: true,
+            unlockTech: '基础电学'
+        },
+        '电路板': {
+            category: 'intermediate',
+            recipe: { '铁板': 1, '铜线': 3 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '基础电学'
+        },
+        '研究中心': {
+            category: 'production',
+            recipe: { '铁齿轮': 10, '电路板': 10, '基础传送带': 4 },
+            output: 1,
+            time: 5,
+            locked: true,
+            unlockTech: '基础电学',
+            desc: '研究速度: 1, 插件槽位: 2, 消耗电力: 60kw',
+            researchSpeed: 1,
+            moduleSlots: 2,
+            powerConsumption: 60
+        },
+        '电力机械臂': {
+            category: 'logistics',
+            recipe: { '铁板': 2, '铁齿轮': 1, '电路板': 1 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '基础电学',
+            desc: '电力驱动的机械臂'
+        },
+
+        // 战斗类
+        '标准弹匣': {
+            category: 'combat',
+            recipe: { '铁板': 4 },
+            output: 1,
+            time: 1,
+            desc: '容弹量: 10, 伤害: 5物理伤害'
+        },
+        '轻型装甲': {
+            category: 'combat',
+            recipe: { '铁板': 40 },
+            output: 1,
+            time: 3,
+            desc: '酸蚀20%、爆炸2/20%、火焰10%、物理3/20%'
+        },
+        '机枪炮塔': {
+            category: 'combat',
+            recipe: { '铁板': 20, '铜板': 10, '铁齿轮': 10 },
+            output: 1,
+            time: 8,
+            locked: true,
+            unlockTech: '军事学',
+            desc: '射程: 18.0, 射速: 10/s, 自动攻击虫族，消耗标准弹匣',
+            range: 18.0,
+            fireRate: 10,
+            damage: 5,
+            ammoType: '标准弹匣'
+        },
+        '冲锋枪': {
+            category: 'combat',
+            recipe: { '铁板': 10, '铜板': 5, '铁齿轮': 10 },
+            output: 1,
+            time: 10,
+            locked: true,
+            unlockTech: '军工学',
+            desc: '射程: 18.0, 射速: 10/s, 个人武器',
+            range: 18.0,
+            fireRate: 10,
+            damage: 5,
+            ammoType: '标准弹匣'
+        },
+        '墙壁': {
+            category: 'combat',
+            recipe: { '石砖': 5 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '石墙',
+            desc: '基础防御墙壁，可阻挡虫族'
+        },
+        '基础地下传送带': {
+            category: 'logistics',
+            recipe: { '铁板': 10, '基础传送带': 5 },
+            output: 2,
+            time: 1,
+            locked: true,
+            unlockTech: '物流学',
+            desc: '地下运输物品'
+        },
+        '基础分流器': {
+            category: 'logistics',
+            recipe: { '铁板': 5, '电路板': 5, '基础传送带': 4 },
+            output: 1,
+            time: 1,
+            locked: true,
+            unlockTech: '物流学',
+            desc: '分流物品到不同方向'
+        },
+        '雷达': {
+            category: 'production',
+            recipe: { '铁板': 10, '铁齿轮': 5, '电路板': 5 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '雷达技术',
+            desc: '扫描区域，提前预警虫族攻击，消耗电力: 300kw',
+            powerConsumption: 300,
+            scanRange: 100
+        },
+
+        // 蒸汽动力解锁物品
+        '管道': {
+            category: 'logistics',
+            recipe: { '铁板': 1 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '蒸汽动力'
+        },
+        '抽水泵': {
+            category: 'production',
+            recipe: { '铁齿轮': 2, '管道': 3 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '蒸汽动力'
+        },
+        '锅炉': {
+            category: 'production',
+            recipe: { '管道': 4, '石炉': 1 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '蒸汽动力',
+            fuel: ['木材', '煤矿'],
+            desc: '燃烧燃料产生蒸汽'
+        },
+        '蒸汽机': {
+            category: 'production',
+            recipe: { '铁板': 10, '铁齿轮': 8, '管道': 5 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '蒸汽动力',
+            desc: '消耗蒸汽生成电能 最大输出: 900kw'
+        },
+
+        // 红色科技瓶（放置5个研究中心解锁）
+        '红色科技瓶': {
+            category: 'intermediate',
+            recipe: { '铜板': 1, '铁齿轮': 1 },
+            output: 1,
+            time: 5,
+            locked: true,
+            unlockTech: '科研基础',
+            desc: '供研究中心使用，用于解锁后续科技'
+        },
+        '组装机1型': {
+            category: 'production',
+            recipe: { '铁板': 9, '铁齿轮': 5, '电路板': 3 },
+            output: 1,
+            time: 0.5,
+            locked: true,
+            unlockTech: '自动化',
+            desc: '制造速度: 0.5, 污染: 4/m, 电力: 77.5kw/2.5kw',
+            craftingSpeed: 0.5,
+            pollution: 4,
+            powerConsumption: 77.5,
+            minPowerConsumption: 2.5
+        }
+    },
+
+    // 科技树
+    techs: {
+        '基础电学': {
+            name: '基础电学',
+            icon: '🔌',
+            cost: { '铜板': 10 },
+            desc: '用于基本信号处理的电子元件',
+            unlocks: ['铜线', '电路板', '研究中心', '电力机械臂'],
+            researched: false
+        },
+        '蒸汽动力': {
+            name: '蒸汽动力',
+            icon: '⚡',
+            cost: { '铁板': 50 },
+            desc: '利用蒸汽产生电力，开启能源时代',
+            unlocks: ['管道', '抽水泵', '锅炉', '蒸汽机'],
+            researched: false
+        },
+        '科研基础': {
+            name: '科研基础',
+            icon: '🔴',
+            cost: {},
+            desc: '放置5个研究中心自动解锁',
+            unlocks: ['红色科技瓶'],
+            researched: false,
+            condition: { type: 'placeLabs', count: 5 }
+        },
+        '自动化': {
+            name: '自动化',
+            icon: '🤖',
+            cost: { '红色科技瓶': 10 },
+            desc: '自动化批量生产的关键技术',
+            unlocks: ['组装机1型'],
+            researched: false
+        },
+        '军事学': {
+            name: '军事学',
+            icon: '🛡️',
+            cost: { '红色科技瓶': 10 },
+            desc: '基础防御技术',
+            unlocks: ['机枪炮塔'],
+            researched: false
+        },
+        '军工学': {
+            name: '军工学',
+            icon: '🔫',
+            cost: { '红色科技瓶': 10 },
+            desc: '个人武器技术',
+            unlocks: ['冲锋枪'],
+            researched: false
+        },
+        '石墙': {
+            name: '石墙',
+            icon: '🧱',
+            cost: { '红色科技瓶': 10 },
+            desc: '基础防御建筑',
+            unlocks: ['墙壁'],
+            researched: false
+        },
+        '物流学': {
+            name: '物流学',
+            icon: '📦',
+            cost: { '红色科技瓶': 20 },
+            desc: '高级物流技术',
+            unlocks: ['基础地下传送带', '基础分流器'],
+            researched: false
+        },
+        '雷达技术': {
+            name: '雷达技术',
+            icon: '📡',
+            cost: { '红色科技瓶': 15 },
+            desc: '远程侦察技术',
+            unlocks: ['雷达'],
+            researched: false
+        }
+    }
+};
+
+// 游戏状态
+let state = {
+    resources: {
+        '铁矿': 20,
+        '铜矿': 10,
+        '石矿': 30,
+        '煤矿': 20,
+        '原油': 0,
+        '铀矿': 0,
+        '木材': 15,
+        '水': 0,
+        '铁板': 0,
+        '铜板': 0,
+        '铁齿轮': 0,
+        '基础传送带': 0,
+        '石砖': 0,
+        '热能采矿机': 0,
+        '石炉': 0,
+        '标准弹匣': 0,
+        '轻型装甲': 0,
+        '铜线': 0,
+        '电路板': 0,
+        '研究中心': 0,
+        '电力机械臂': 0,
+        '管道': 0,
+        '抽水泵': 0,
+        '锅炉': 0,
+        '蒸汽机': 0,
+        '红色科技瓶': 0,
+        '组装机1型': 0,
+        '机枪炮塔': 0,
+        '冲锋枪': 0,
+        '墙壁': 0,
+        '基础地下传送带': 0,
+        '基础分流器': 0,
+        '雷达': 0
+    },
+    machines: [], // 已放置的机器列表
+    enemy: {
+        nests: 3,
+        bugs: 15,
+        attackTimer: 300,
+        threatLevel: 1
+    },
+    techs: {
+        '基础电学': false,
+        '蒸汽动力': false,
+        '科研基础': false,
+        '自动化': false,
+        '军事学': false,
+        '军工学': false,
+        '石墙': false,
+        '物流学': false,
+        '雷达技术': false
+    },
+    power: {
+        generated: 0, // 总发电量
+        consumed: 0,  // 总消耗量
+        steam: 0      // 蒸汽储备
+    }
+};
+
+// 可采矿种
+const MINABLE_RESOURCES = ['铁矿', '铜矿', '石矿', '煤矿', '铀矿'];
+
+// 千进制格式化函数
+function formatNumber(num) {
+    if (num >= 1000000) {
+        return (num / 1000000).toFixed(1) + 'M';
+    } else if (num >= 1000) {
+        return (num / 1000).toFixed(1) + 'k';
+    } else {
+        return Math.floor(num).toString();
+    }
+}
+
+// 格式化电量数值 (kw -> mw -> gw)
+function formatPower(num) {
+    const absNum = Math.abs(num);
+    if (absNum >= 1000000) {
+        return (num / 1000000).toFixed(1) + 'gw';
+    } else if (absNum >= 1000) {
+        return (num / 1000).toFixed(1) + 'mw';
+    } else {
+        return Math.floor(num) + 'kw';
+    }
+}
+
+function log(msg, type = 'normal') {
+    const container = document.getElementById('game-log');
+    const div = document.createElement('div');
+    div.innerText = `> ${msg}`;
+    if (type === 'warning') div.className = 'warning';
+    if (type === 'danger') div.className = 'danger';
+    if (type === 'success') div.className = 'success';
+    container.prepend(div);
+    if (container.children.length > 20) container.lastChild.remove();
+}
+
+function manualMine(resource) {
+    const amount = resource === '水' ? 10 : 1;
+    state.resources[resource] += amount;
+    log(`采集: ${resource} +${amount}`);
+    updateResourceList();
+}
+
+function craftItem(itemName) {
+    const item = CONFIG.items[itemName];
+    if (!item) return;
+
+    // 检查材料
+    for (let [material, amount] of Object.entries(item.recipe)) {
+        if ((state.resources[material] || 0) < amount) {
+            log(`材料不足: ${material}`, 'warning');
+            return;
+        }
+    }
+
+    // 消耗材料
+    for (let [material, amount] of Object.entries(item.recipe)) {
+        state.resources[material] -= amount;
+    }
+
+    // 产出
+    state.resources[itemName] = (state.resources[itemName] || 0) + item.output;
+    log(`制作: ${itemName} +${item.output}`, 'success');
+    updateResourceList();
+    updateCategoryList();
+}
+
+// 放置热能采矿机
+function placeMiningDrill() {
+    if (state.resources['热能采矿机'] <= 0) {
+        log('没有可用的热能采矿机', 'warning');
+        return;
+    }
+    
+    // 显示矿种选择对话框
+    const options = MINABLE_RESOURCES.map(r => `<button onclick="selectMineResource('${r}')" style="margin:5px;padding:10px 20px;">${r}</button>`).join('');
+    
+    const dialog = document.createElement('div');
+    dialog.id = 'mine-dialog';
+    dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(40,40,50,0.95);padding:20px;border-radius:10px;z-index:10000;border:1px solid rgba(231,76,60,0.5);';
+    dialog.innerHTML = `
+        <h3 style="color:#e74c3c;margin-bottom:15px;">选择采矿目标</h3>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;">${options}</div>
+        <button onclick="closeMineDialog()" style="margin-top:15px;padding:8px 20px;background:rgba(100,100,100,0.5);border:none;border-radius:5px;color:#fff;cursor:pointer;">取消</button>
+    `;
+    document.body.appendChild(dialog);
+}
+
+function closeMineDialog() {
+    const dialog = document.getElementById('mine-dialog');
+    if (dialog) dialog.remove();
+}
+
+function selectMineResource(resource) {
+    closeMineDialog();
+    
+    // 消耗采矿机
+    state.resources['热能采矿机']--;
+    
+    // 创建机器实例
+    const machine = {
+        id: Date.now(),
+        type: '热能采矿机',
+        targetResource: resource,
+        fuel: 0, // 燃料时间
+        running: true
+    };
+    
+    state.machines.push(machine);
+    log(`放置热能采矿机，开始开采: ${resource}`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 批量放置采矿机
+function placeMiningDrillBatch(count) {
+    if (state.resources['热能采矿机'] < count) {
+        log(`没有足够的采矿机，当前库存: ${state.resources['热能采矿机']}`, 'warning');
+        return;
+    }
+    
+    // 显示矿种选择对话框
+    const options = MINABLE_RESOURCES.map(r => `<button onclick="selectMineResourceBatch('${r}', ${count})" style="margin:5px;padding:10px 20px;">${r}</button>`).join('');
+    
+    const dialog = document.createElement('div');
+    dialog.id = 'mine-dialog';
+    dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(40,40,50,0.95);padding:20px;border-radius:10px;z-index:10000;border:1px solid rgba(93,173,226,0.5);';
+    dialog.innerHTML = `
+        <h3 style="color:#5dade2;margin-bottom:15px;">选择采矿目标 (批量放置 ${count} 台)</h3>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;">${options}</div>
+        <button onclick="closeMineDialog()" style="margin-top:15px;padding:8px 20px;background:rgba(100,100,100,0.5);border:none;border-radius:5px;color:#fff;cursor:pointer;">取消</button>
+    `;
+    document.body.appendChild(dialog);
+}
+
+function selectMineResourceBatch(resource, count) {
+    closeMineDialog();
+    
+    // 批量消耗采矿机
+    state.resources['热能采矿机'] -= count;
+    
+    // 批量创建机器实例
+    for (let i = 0; i < count; i++) {
+        const machine = {
+            id: Date.now() + i,
+            type: '热能采矿机',
+            targetResource: resource,
+            fuel: 0,
+            running: true
+        };
+        state.machines.push(machine);
+    }
+    
+    log(`批量放置 ${count} 台热能采矿机，开始开采: ${resource}`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 为机器添加燃料
+function fuelMachine(machineId) {
+    const machine = state.machines.find(m => m.id === machineId);
+    if (!machine) return;
+    
+    // 优先使用煤矿，其次木材
+    if (state.resources['煤矿'] >= 1) {
+        state.resources['煤矿']--;
+        machine.fuel += 100; // 煤矿提供100燃料时间
+        log(`为采矿机添加煤矿 +100燃料`, 'success');
+    } else if (state.resources['木材'] >= 1) {
+        state.resources['木材']--;
+        machine.fuel += 50; // 木材提供50燃料时间
+        log(`为采矿机添加木材 +50燃料`, 'success');
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+    updateMachineList();
+}
+
+// 移除机器
+function removeMachine(machineId) {
+    const machine = state.machines.find(m => m.id === machineId);
+    if (!machine) return;
+    
+    const index = state.machines.findIndex(m => m.id === machineId);
+    if (index > -1) {
+        state.machines.splice(index, 1);
+        // 根据机器类型返还到对应库存
+        if (machine.type === '热能采矿机') {
+            state.resources['热能采矿机']++;
+            log('回收热能采矿机', 'success');
+        } else if (machine.type === '石炉') {
+            state.resources['石炉']++;
+            log('回收石炉', 'success');
+        }
+        updateResourceList();
+        updateMachineList();
+    }
+}
+
+// 放置石炉
+function placeFurnace() {
+    if (state.resources['石炉'] <= 0) {
+        log('没有可用的石炉', 'warning');
+        return;
+    }
+    
+    // 显示冶炼选择对话框
+    const dialog = document.createElement('div');
+    dialog.id = 'furnace-dialog';
+    dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(40,40,50,0.95);padding:20px;border-radius:10px;z-index:10000;border:1px solid rgba(231,76,60,0.5);';
+    dialog.innerHTML = `
+        <h3 style="color:#e74c3c;margin-bottom:15px;">选择冶炼配方</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            <button onclick="selectFurnaceRecipe('铁板')" style="padding:10px 20px;text-align:left;">
+                <b>🔨 铁板</b><br>
+                <small style="color:#9090a0;">1铁矿 → 1铁板 | 3.2秒</small>
+            </button>
+            <button onclick="selectFurnaceRecipe('铜板')" style="padding:10px 20px;text-align:left;">
+                <b>🔶 铜板</b><br>
+                <small style="color:#9090a0;">1铜矿 → 1铜板 | 3.2秒</small>
+            </button>
+        </div>
+        <button onclick="closeFurnaceDialog()" style="margin-top:15px;padding:8px 20px;background:rgba(100,100,100,0.5);border:none;border-radius:5px;color:#fff;cursor:pointer;width:100%;">取消</button>
+    `;
+    document.body.appendChild(dialog);
+}
+
+function closeFurnaceDialog() {
+    const dialog = document.getElementById('furnace-dialog');
+    if (dialog) dialog.remove();
+}
+
+function selectFurnaceRecipe(recipe) {
+    closeFurnaceDialog();
+    
+    // 消耗石炉
+    state.resources['石炉']--;
+    
+    // 创建石炉实例
+    const machine = {
+        id: Date.now(),
+        type: '石炉',
+        recipe: recipe, // '铁板' 或 '铜板'
+        fuel: 0,
+        progress: 0, // 冶炼进度
+        running: true
+    };
+    
+    state.machines.push(machine);
+    log(`放置石炉，开始冶炼: ${recipe}`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 批量放置石炉
+function placeFurnaceBatch(count) {
+    if (state.resources['石炉'] < count) {
+        log(`没有足够的石炉，当前库存: ${state.resources['石炉']}`, 'warning');
+        return;
+    }
+    
+    // 显示冶炼选择对话框
+    const dialog = document.createElement('div');
+    dialog.id = 'furnace-dialog';
+    dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(40,40,50,0.95);padding:20px;border-radius:10px;z-index:10000;border:1px solid rgba(93,173,226,0.5);';
+    dialog.innerHTML = `
+        <h3 style="color:#5dade2;margin-bottom:15px;">选择冶炼配方 (批量放置 ${count} 台)</h3>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+            <button onclick="selectFurnaceRecipeBatch('铁板', ${count})" style="padding:10px 20px;text-align:left;">
+                <b>🔨 铁板</b><br>
+                <small style="color:#9090a0;">1铁矿 → 1铁板 | 3.2秒</small>
+            </button>
+            <button onclick="selectFurnaceRecipeBatch('铜板', ${count})" style="padding:10px 20px;text-align:left;">
+                <b>🔶 铜板</b><br>
+                <small style="color:#9090a0;">1铜矿 → 1铜板 | 3.2秒</small>
+            </button>
+        </div>
+        <button onclick="closeFurnaceDialog()" style="margin-top:15px;padding:8px 20px;background:rgba(100,100,100,0.5);border:none;border-radius:5px;color:#fff;cursor:pointer;width:100%;">取消</button>
+    `;
+    document.body.appendChild(dialog);
+}
+
+function selectFurnaceRecipeBatch(recipe, count) {
+    closeFurnaceDialog();
+    
+    // 批量消耗石炉
+    state.resources['石炉'] -= count;
+    
+    // 批量创建石炉实例
+    for (let i = 0; i < count; i++) {
+        const machine = {
+            id: Date.now() + i,
+            type: '石炉',
+            recipe: recipe,
+            fuel: 0,
+            progress: 0,
+            running: true
+        };
+        state.machines.push(machine);
+    }
+    
+    log(`批量放置 ${count} 台石炉，开始冶炼: ${recipe}`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 放置抽水泵
+function placePump() {
+    if (state.resources['抽水泵'] <= 0) {
+        log('没有可用的抽水泵', 'warning');
+        return;
+    }
+    
+    // 消耗抽水泵
+    state.resources['抽水泵']--;
+    
+    // 创建抽水泵实例
+    const machine = {
+        id: Date.now(),
+        type: '抽水泵',
+        fuel: 0,
+        running: true
+    };
+    
+    state.machines.push(machine);
+    log(`放置抽水泵，开始抽水！泵浦速率: 1200/s`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 放置锅炉
+function placeBoiler() {
+    if (state.resources['锅炉'] <= 0) {
+        log('没有可用的锅炉', 'warning');
+        return;
+    }
+    
+    // 消耗锅炉
+    state.resources['锅炉']--;
+    
+    // 创建锅炉实例
+    const machine = {
+        id: Date.now(),
+        type: '锅炉',
+        fuel: 0,
+        running: true
+    };
+    
+    state.machines.push(machine);
+    log(`放置锅炉，准备产生蒸汽！消耗水6/s，输出蒸汽60/s`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 放置蒸汽机
+function placeSteamEngine() {
+    if (state.resources['蒸汽机'] <= 0) {
+        log('没有可用的蒸汽机', 'warning');
+        return;
+    }
+    
+    // 消耗蒸汽机
+    state.resources['蒸汽机']--;
+    
+    // 创建蒸汽机实例
+    const machine = {
+        id: Date.now(),
+        type: '蒸汽机',
+        fuel: 0,
+        running: true
+    };
+    
+    state.machines.push(machine);
+    log(`放置蒸汽机，准备发电！消耗蒸汽30/s，最大输出900kw`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 放置研究中心
+function placeLab() {
+    if (state.resources['研究中心'] <= 0) {
+        log('没有可用的研究中心', 'warning');
+        return;
+    }
+    
+    // 消耗研究中心
+    state.resources['研究中心']--;
+    
+    // 创建研究中心实例
+    const machine = {
+        id: Date.now(),
+        type: '研究中心',
+        fuel: 0,
+        running: true
+    };
+    
+    state.machines.push(machine);
+    log(`放置研究中心，可以自动研究科技了！`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 放置组装机1型
+function placeAssembler() {
+    if (state.resources['组装机1型'] <= 0) {
+        log('没有可用的组装机1型', 'warning');
+        return;
+    }
+
+    // 按类别分组配方
+    const categories = {
+        'logistics': { name: '📋 物流', items: [] },
+        'production': { name: '🏭 生产', items: [] },
+        'intermediate': { name: '⚙️ 中间产品', items: [] },
+        'combat': { name: '⚔️ 战斗', items: [] }
+    };
+
+    // 分类配方
+    Object.entries(CONFIG.items).forEach(([name, item]) => {
+        if (item.recipe && item.category !== 'resource' && categories[item.category]) {
+            categories[item.category].items.push(name);
+        }
+    });
+
+    // 生成按类别分组的HTML
+    let categoriesHTML = '';
+    Object.entries(categories).forEach(([catKey, catData]) => {
+        if (catData.items.length === 0) return;
+        
+        const itemsHTML = catData.items.map(itemName => {
+            const item = CONFIG.items[itemName];
+            const recipeStr = Object.entries(item.recipe).map(([r, a]) => `${a}${r}`).join('+');
+            return `<button onclick="selectAssemblerRecipe('${itemName}')" 
+                style="margin:5px;padding:10px 15px;background:rgba(93,173,226,0.7);border:1px solid rgba(93,173,226,0.4);border-radius:6px;color:#fff;cursor:pointer;transition:all 0.2s;min-width:120px;text-align:center;"
+                onmouseover="this.style.background='rgba(93,173,226,0.9)';this.style.transform='translateY(-2px)'"
+                onmouseout="this.style.background='rgba(93,173,226,0.7)';this.style.transform='translateY(0)'">
+                <div style="font-weight:bold;">${itemName}</div>
+                <div style="font-size:0.75rem;color:#a0d0ff;margin-top:3px;">${recipeStr}</div>
+                <div style="font-size:0.7rem;color:#90e090;margin-top:2px;">${item.time}s</div>
+            </button>`;
+        }).join('');
+
+        categoriesHTML += `
+            <div style="margin-bottom:20px;">
+                <h4 style="color:#5dade2;margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid rgba(93,173,226,0.3);">${catData.name}</h4>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">${itemsHTML}</div>
+            </div>
+        `;
+    });
+
+    const dialog = document.createElement('div');
+    dialog.id = 'assembler-dialog';
+    dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(40,40,50,0.98);padding:25px;border-radius:12px;z-index:10000;border:2px solid rgba(93,173,226,0.5);max-width:90%;max-height:85%;overflow:auto;min-width:600px;box-shadow:0 10px 40px rgba(0,0,0,0.5);';
+    dialog.innerHTML = `
+        <h3 style="color:#5dade2;margin-bottom:20px;text-align:center;font-size:1.3rem;">🏭 选择生产配方</h3>
+        <div style="max-height:60vh;overflow-y:auto;padding-right:10px;">${categoriesHTML}</div>
+        <div style="text-align:center;margin-top:20px;padding-top:15px;border-top:1px solid rgba(100,100,110,0.3);">
+            <button onclick="closeAssemblerDialog()" style="padding:10px 30px;background:rgba(100,100,100,0.6);border:none;border-radius:6px;color:#fff;cursor:pointer;font-size:1rem;transition:all 0.2s;"
+                onmouseover="this.style.background='rgba(120,120,120,0.8)'"
+                onmouseout="this.style.background='rgba(100,100,100,0.6)'">❌ 取消</button>
+        </div>
+    `;
+    document.body.appendChild(dialog);
+}
+
+function closeAssemblerDialog() {
+    const dialog = document.getElementById('assembler-dialog');
+    if (dialog) dialog.remove();
+}
+
+function selectAssemblerRecipe(recipe) {
+    closeAssemblerDialog();
+
+    // 消耗组装机
+    state.resources['组装机1型']--;
+
+    // 创建组装机实例
+    const machine = {
+        id: Date.now(),
+        type: '组装机1型',
+        recipe: recipe, // 选定的配方
+        progress: 0, // 生产进度
+        running: true
+    };
+
+    state.machines.push(machine);
+    log(`放置组装机1型，开始生产: ${recipe}`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 批量放置组装机
+function placeAssemblerBatch(count) {
+    if (state.resources['组装机1型'] < count) {
+        log(`没有足够的组装机1型，当前库存: ${state.resources['组装机1型']}`, 'warning');
+        return;
+    }
+
+    // 按类别分组配方
+    const categories = {
+        'logistics': { name: '📋 物流', items: [] },
+        'production': { name: '🏭 生产', items: [] },
+        'intermediate': { name: '⚙️ 中间产品', items: [] },
+        'combat': { name: '⚔️ 战斗', items: [] }
+    };
+
+    // 分类配方
+    Object.entries(CONFIG.items).forEach(([name, item]) => {
+        if (item.recipe && item.category !== 'resource' && categories[item.category]) {
+            categories[item.category].items.push(name);
+        }
+    });
+
+    // 生成按类别分组的HTML
+    let categoriesHTML = '';
+    Object.entries(categories).forEach(([catKey, catData]) => {
+        if (catData.items.length === 0) return;
+        
+        const itemsHTML = catData.items.map(itemName => {
+            const item = CONFIG.items[itemName];
+            const recipeStr = Object.entries(item.recipe).map(([r, a]) => `${a}${r}`).join('+');
+            return `<button onclick="selectAssemblerRecipeBatch('${itemName}', ${count})" 
+                style="margin:5px;padding:10px 15px;background:rgba(93,173,226,0.7);border:1px solid rgba(93,173,226,0.4);border-radius:6px;color:#fff;cursor:pointer;transition:all 0.2s;min-width:120px;text-align:center;"
+                onmouseover="this.style.background='rgba(93,173,226,0.9)';this.style.transform='translateY(-2px)'"
+                onmouseout="this.style.background='rgba(93,173,226,0.7)';this.style.transform='translateY(0)'">
+                <div style="font-weight:bold;">${itemName}</div>
+                <div style="font-size:0.75rem;color:#a0d0ff;margin-top:3px;">${recipeStr}</div>
+                <div style="font-size:0.7rem;color:#90e090;margin-top:2px;">${item.time}s</div>
+            </button>`;
+        }).join('');
+
+        categoriesHTML += `
+            <div style="margin-bottom:20px;">
+                <h4 style="color:#5dade2;margin-bottom:10px;padding-bottom:5px;border-bottom:1px solid rgba(93,173,226,0.3);">${catData.name}</h4>
+                <div style="display:flex;flex-wrap:wrap;gap:5px;">${itemsHTML}</div>
+            </div>
+        `;
+    });
+
+    const dialog = document.createElement('div');
+    dialog.id = 'assembler-dialog';
+    dialog.style.cssText = 'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(40,40,50,0.98);padding:25px;border-radius:12px;z-index:10000;border:2px solid rgba(93,173,226,0.5);max-width:90%;max-height:85%;overflow:auto;min-width:600px;box-shadow:0 10px 40px rgba(0,0,0,0.5);';
+    dialog.innerHTML = `
+        <h3 style="color:#5dade2;margin-bottom:20px;text-align:center;font-size:1.3rem;">🏭 选择生产配方 (批量放置 ${count} 台)</h3>
+        <div style="max-height:60vh;overflow-y:auto;padding-right:10px;">${categoriesHTML}</div>
+        <div style="text-align:center;margin-top:20px;padding-top:15px;border-top:1px solid rgba(100,100,110,0.3);">
+            <button onclick="closeAssemblerDialog()" style="padding:10px 30px;background:rgba(100,100,100,0.6);border:none;border-radius:6px;color:#fff;cursor:pointer;font-size:1rem;transition:all 0.2s;"
+                onmouseover="this.style.background='rgba(120,120,120,0.8)'"
+                onmouseout="this.style.background='rgba(100,100,100,0.6)'">❌ 取消</button>
+        </div>
+    `;
+    document.body.appendChild(dialog);
+}
+
+function selectAssemblerRecipeBatch(recipe, count) {
+    closeAssemblerDialog();
+    
+    // 批量消耗组装机
+    state.resources['组装机1型'] -= count;
+    
+    // 批量创建机器实例
+    for (let i = 0; i < count; i++) {
+        const machine = {
+            id: Date.now() + i,
+            type: '组装机1型',
+            recipe: recipe,
+            progress: 0,
+            running: true
+        };
+        state.machines.push(machine);
+    }
+    
+    log(`批量放置 ${count} 台组装机1型，开始生产: ${recipe}`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 为石炉添加燃料
+function fuelFurnace(machineId) {
+    const machine = state.machines.find(m => m.id === machineId);
+    if (!machine || machine.type !== '石炉') return;
+    
+    // 优先使用煤矿，其次木材
+    if (state.resources['煤矿'] >= 1) {
+        state.resources['煤矿']--;
+        machine.fuel += 100;
+        log(`为石炉添加煤矿 +100燃料`, 'success');
+    } else if (state.resources['木材'] >= 1) {
+        state.resources['木材']--;
+        machine.fuel += 50;
+        log(`为石炉添加木材 +50燃料`, 'success');
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+    updateMachineList();
+}
+
+function updateResourceList() {
+    const container = document.getElementById('resource-list');
+    const sidebarContainer = document.getElementById('resource-list-sidebar');
+    const resources = ['铁矿', '铜矿', '石矿', '煤矿', '原油', '铀矿', '木材', '水', '铁板', '铜板', '铁齿轮', '基础传送带', '石砖', '热能采矿机', '石炉', '标准弹匣', '轻型装甲', '红色科技瓶'];
+
+    // 添加科技解锁的资源
+    if (state.techs['基础电学']) {
+        resources.push('铜线', '电路板', '研究中心', '电力机械臂');
+    }
+    if (state.techs['蒸汽动力']) {
+        resources.push('管道', '抽水泵', '锅炉', '蒸汽机');
+    }
+    if (state.techs['科研基础']) {
+        // 红色科技瓶已在基础列表中
+    }
+    if (state.techs['自动化']) {
+        resources.push('组装机1型');
+    }
+
+    const generateResourceHTML = (r) => {
+        const config = CONFIG.resources[r] || { icon: '📦', color: '#e74c3c' };
+        const value = formatNumber(state.resources[r] || 0);
+        return `<div class="res-item res-${r}" style="border-left-color: ${config.color};">
+            <span style="color: ${config.color};">${config.icon} ${r}</span>
+            <span class="res-value">${value}</span>
+        </div>`;
+    };
+
+    const html = resources.map(generateResourceHTML).join('');
+
+    if (container) container.innerHTML = html;
+    if (sidebarContainer) sidebarContainer.innerHTML = html;
+
+    // 更新采矿机数量显示
+    const drillCountEl = document.getElementById('drill-count');
+    if (drillCountEl) {
+        drillCountEl.innerText = Math.floor(state.resources['热能采矿机'] || 0);
+    }
+
+    // 更新石炉数量显示
+    const furnaceCountEl = document.getElementById('furnace-count');
+    if (furnaceCountEl) {
+        furnaceCountEl.innerText = Math.floor(state.resources['石炉'] || 0);
+    }
+
+    // 更新抽水泵数量显示
+    const pumpCountEl = document.getElementById('pump-count');
+    if (pumpCountEl) {
+        pumpCountEl.innerText = Math.floor(state.resources['抽水泵'] || 0);
+    }
+
+    // 更新锅炉数量显示
+    const boilerCountEl = document.getElementById('boiler-count');
+    if (boilerCountEl) {
+        boilerCountEl.innerText = Math.floor(state.resources['锅炉'] || 0);
+    }
+
+    // 更新蒸汽机数量显示
+    const steamEngineCountEl = document.getElementById('steamengine-count');
+    if (steamEngineCountEl) {
+        steamEngineCountEl.innerText = Math.floor(state.resources['蒸汽机'] || 0);
+    }
+
+    // 更新研究中心数量显示
+    const labCountEl = document.getElementById('lab-count');
+    if (labCountEl) {
+        labCountEl.innerText = Math.floor(state.resources['研究中心'] || 0);
+    }
+
+    // 更新组装机1型数量显示
+    const assemblerCountEl = document.getElementById('assembler-count');
+    if (assemblerCountEl) {
+        assemblerCountEl.innerText = Math.floor(state.resources['组装机1型'] || 0);
+    }
+}
+
+function updateCategoryList() {
+    const categories = ['logistics', 'production', 'intermediate', 'combat'];
+    const titles = { logistics: '📋 物流', production: '🏭 生产', intermediate: '⚙️ 中间产品', combat: '⚔️ 战斗' };
+    
+    categories.forEach(cat => {
+        const container = document.getElementById(`${cat}-list`);
+        if (!container) return;
+        
+        const items = Object.entries(CONFIG.items).filter(([name, item]) => {
+            // 只显示该分类的物品，且未锁定或已解锁的
+            if (item.category !== cat) return false;
+            if (item.locked && !state.techs[item.unlockTech]) return false;
+            return true;
+        });
+        
+        container.innerHTML = items.map(([name, item]) => {
+            const recipeStr = Object.entries(item.recipe).map(([m, a]) => `${a}${m}`).join(', ');
+            const canCraft = Object.entries(item.recipe).every(([m, a]) => (state.resources[m] || 0) >= a);
+            
+            return `<div class="category-card">
+                <h4>${name}</h4>
+                <div class="item-list">
+                    <div class="item-row">
+                        <div class="item-info">
+                            <div class="item-name">配方: ${recipeStr}</div>
+                            <div class="item-desc">产出: ${item.output}个 | 时间: ${item.time}s ${item.desc ? '| ' + item.desc : ''}</div>
+                        </div>
+                        <button class="btn-craft" onclick="craftItem('${name}')" ${!canCraft ? 'disabled' : ''}>制作</button>
+                    </div>
+                </div>
+            </div>`;
+        }).join('');
+    });
+}
+
+// 研究科技
+function researchTech(techName) {
+    const tech = CONFIG.techs[techName];
+    if (!tech) {
+        log('科技不存在', 'warning');
+        return;
+    }
+    
+    // 检查是否已研究
+    if (state.techs[techName] === true) {
+        log(`科技 ${tech.name} 已经研究过了`, 'warning');
+        return;
+    }
+    
+    // 检查资源
+    for (let [resource, amount] of Object.entries(tech.cost)) {
+        const currentAmount = state.resources[resource] || 0;
+        if (currentAmount < amount) {
+            log(`资源不足: 需要 ${amount} ${resource}，当前只有 ${Math.floor(currentAmount)}`, 'warning');
+            return;
+        }
+    }
+    
+    // 消耗资源
+    for (let [resource, amount] of Object.entries(tech.cost)) {
+        state.resources[resource] -= amount;
+    }
+    
+    // 解锁科技
+    state.techs[techName] = true;
+    log(`🔬 研究完成: ${tech.name}!`, 'success');
+    log(`✨ 解锁物品: ${tech.unlocks.join(', ')}`, 'success');
+    
+    updateResourceList();
+    updateTechTree();
+    updateCategoryList();
+    updateUnlockedItems();
+}
+
+// 更新科技树显示
+function updateTechTree() {
+    const container = document.getElementById('tech-tree-list');
+    if (!container) return;
+
+    // 过滤掉已研究的科技
+    const techs = Object.entries(CONFIG.techs).filter(([techName, tech]) => {
+        return !state.techs[techName]; // 只显示未研究的科技
+    });
+
+    // 如果没有可研究的科技，显示提示
+    if (techs.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9090a0;padding:30px;">🎉 所有科技已研究完成！</div>';
+        return;
+    }
+
+    container.innerHTML = techs.map(([techName, tech]) => {
+        const costStr = Object.entries(tech.cost).map(([r, a]) => `${a}${r}`).join(', ');
+        const canResearch = Object.entries(tech.cost).every(([r, a]) => (state.resources[r] || 0) >= a);
+
+        // 检查是否是条件解锁的科技
+        const isConditionTech = tech.condition && tech.condition.type === 'placeLabs';
+        const labCount = isConditionTech ? state.machines.filter(m => m.type === '研究中心').length : 0;
+        const conditionMet = isConditionTech ? labCount >= tech.condition.count : true;
+
+        return `<div class="category-card">
+            <h4>${tech.icon} ${tech.name}</h4>
+            <div class="item-list">
+                <div class="item-row">
+                    <div class="item-info">
+                        <div class="item-name">${isConditionTech ? `解锁条件: 放置${tech.condition.count}个研究中心 (${labCount}/${tech.condition.count})` : `研究成本: ${costStr}`}</div>
+                        <div class="item-desc">${tech.desc}</div>
+                        <div class="item-desc" style="color:#f39c12;">解锁: ${tech.unlocks.join(', ')}</div>
+                    </div>
+                    ${isConditionTech ?
+                        `<span style="color:${conditionMet ? '#27ae60' : '#9090a0'};font-weight:bold;">${conditionMet ? '✓ 条件满足' : '🔒 未满足'}</span>` :
+                        `<button class="btn-craft" onclick="researchTech('${techName}')" ${!canResearch ? 'disabled' : ''}>研究</button>`
+                    }
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// 更新已解锁物品显示
+function updateUnlockedItems() {
+    const panel = document.getElementById('unlocked-items-panel');
+    const container = document.getElementById('unlocked-items-list');
+    if (!panel || !container) return;
+    
+    const unlockedItems = Object.entries(CONFIG.items).filter(([name, item]) => {
+        return item.locked && state.techs[item.unlockTech];
+    });
+    
+    if (unlockedItems.length === 0) {
+        panel.style.display = 'none';
+        return;
+    }
+    
+    panel.style.display = 'block';
+    container.innerHTML = `<div class="res-grid">${unlockedItems.map(([name, item]) => {
+        const config = { icon: '✨', color: '#f39c12' };
+        return `<div class="res-item" style="border-left-color: ${config.color};">
+            <span style="color: ${config.color};">${config.icon} ${name}</span>
+            <span class="res-value" style="color:#27ae60;">已解锁</span>
+        </div>`;
+    }).join('')}</div>`;
+}
+
+function switchTab(tab, btn) {
+    document.querySelectorAll('.page-content').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+    document.getElementById(`page-${tab}`).classList.add('active');
+    btn.classList.add('active');
+}
+
+// 展开/收起面板
+function togglePanel(panelId) {
+    const panel = document.querySelector(`[data-panel-id="${panelId}"]`);
+    if (panel) {
+        panel.classList.toggle('collapsed');
+        // 保存折叠状态到 localStorage
+        const collapsedPanels = JSON.parse(localStorage.getItem('collapsed_panels') || '[]');
+        if (panel.classList.contains('collapsed')) {
+            if (!collapsedPanels.includes(panelId)) {
+                collapsedPanels.push(panelId);
+            }
+        } else {
+            const index = collapsedPanels.indexOf(panelId);
+            if (index > -1) {
+                collapsedPanels.splice(index, 1);
+            }
+        }
+        localStorage.setItem('collapsed_panels', JSON.stringify(collapsedPanels));
+    }
+}
+
+// 恢复面板的折叠状态
+function restorePanelStates() {
+    const collapsedPanels = JSON.parse(localStorage.getItem('collapsed_panels') || '[]');
+    collapsedPanels.forEach(panelId => {
+        const panel = document.querySelector(`[data-panel-id="${panelId}"]`);
+        if (panel) {
+            panel.classList.add('collapsed');
+        }
+    });
+}
+
+// 检查科研基础科技解锁条件
+function checkLabTechUnlock() {
+    if (state.techs['科研基础']) return; // 已解锁
+    
+    // 统计已放置的研究中心数量
+    const labCount = state.machines.filter(m => m.type === '研究中心').length;
+    
+    if (labCount >= 5) {
+        // 解锁科技
+        state.techs['科研基础'] = true;
+        log('🔬 科研基础科技已解锁！', 'success');
+        log('✨ 解锁物品: 红色科技瓶', 'success');
+        updateTechTree();
+        updateCategoryList();
+        updateUnlockedItems();
+    }
+}
+
+// 随机解锁一个未解锁的科技
+function unlockRandomTech() {
+    // 获取所有未解锁的科技（排除已研究的和条件解锁的）
+    const availableTechs = Object.entries(CONFIG.techs).filter(([techName, tech]) => {
+        if (state.techs[techName] === true) return false; // 已解锁
+        if (tech.condition) return false; // 条件解锁的科技不通过红瓶解锁
+        return true;
+    });
+
+    if (availableTechs.length === 0) {
+        log('所有基础科技已研究完成！', 'success');
+        return;
+    }
+
+    // 随机选择一个科技解锁
+    const randomIndex = Math.floor(Math.random() * availableTechs.length);
+    const [techName, tech] = availableTechs[randomIndex];
+
+    state.techs[techName] = true;
+    log(`🔬 研究完成: ${tech.name}!`, 'success');
+    if (tech.unlocks && tech.unlocks.length > 0) {
+        log(`✨ 解锁物品: ${tech.unlocks.join(', ')}`, 'success');
+    }
+
+    updateTechTree();
+    updateCategoryList();
+    updateUnlockedItems();
+}
+
+function gameTick() {
+    // 虫族攻击倒计时
+    state.enemy.attackTimer--;
+    if (state.enemy.attackTimer <= 0) {
+        state.enemy.attackTimer = 300;
+        log('⚠️ 虫族正在集结准备攻击！', 'warning');
+    }
+    
+    // 检查科研基础科技解锁条件（放置5个研究中心）
+    checkLabTechUnlock();
+    
+    // 热能采矿机自动采矿（检查暂停状态）
+    state.machines.forEach(machine => {
+        if (machine.type === '热能采矿机' && machine.fuel > 0 && !machine.paused) {
+            // 每秒消耗1燃料
+            machine.fuel -= 1;
+            // 采矿速度 0.25/s = 每4秒采1个，这里每tick(1秒)采0.25个
+            const minedAmount = 0.25;
+            state.resources[machine.targetResource] += minedAmount;
+        }
+    });
+    
+    // 石炉自动冶炼（检查暂停状态）
+    state.machines.forEach(machine => {
+        if (machine.type === '石炉' && machine.fuel > 0 && !machine.paused) {
+            // 每秒消耗1.5燃料（石炉消耗更快）
+            machine.fuel -= 1.5;
+            
+            // 检查原料
+            const inputResource = machine.recipe === '铁板' ? '铁矿' : '铜矿';
+            if ((state.resources[inputResource] || 0) >= 1) {
+                // 冶炼进度 3.2秒完成 = 每秒增加 1/3.2 = 0.3125 进度
+                machine.progress += 0.3125;
+                
+                // 完成冶炼
+                if (machine.progress >= 1) {
+                    state.resources[inputResource] -= 1;
+                    state.resources[machine.recipe] += 1;
+                    machine.progress = 0;
+                    // 不显示日志避免刷屏
+                }
+            }
+        }
+    });
+    
+    // 锅炉产生蒸汽（消耗水，检查暂停状态）
+    let totalSteamProduced = 0;
+    state.machines.forEach(machine => {
+        if (machine.type === '锅炉' && machine.fuel > 0 && !machine.paused) {
+            // 每秒消耗6单位水
+            const waterNeeded = 6;
+            if ((state.resources['水'] || 0) >= waterNeeded) {
+                state.resources['水'] -= waterNeeded;
+                // 每秒消耗2燃料
+                machine.fuel -= 2;
+                // 每秒产生60单位蒸汽（165℃）
+                const steamProduced = 60;
+                totalSteamProduced += steamProduced;
+            }
+        }
+    });
+    state.power.steam += totalSteamProduced;
+    
+    // 蒸汽机发电（检查暂停状态）
+    let totalPowerGenerated = 0;
+    state.machines.forEach(machine => {
+        if (machine.type === '蒸汽机' && !machine.paused) {
+            // 每秒消耗30单位蒸汽
+            const steamNeeded = 30;
+            if (state.power.steam >= steamNeeded) {
+                state.power.steam -= steamNeeded;
+                // 产生900kw电力（简化为每秒900单位）
+                totalPowerGenerated += 900;
+            }
+        }
+    });
+    state.power.generated = totalPowerGenerated;
+
+    // 计算组装机电力需求并分配电力
+    const assemblers = state.machines.filter(m => m.type === '组装机1型' && !m.paused);
+    const assemblerPowerNeeded = assemblers.length * 77.5;
+    let assemblerPowerConsumed = 0;
+
+    if (assemblers.length > 0) {
+        // 计算电力分配比例
+        const powerRatio = Math.min(1, state.power.generated / assemblerPowerNeeded);
+
+        assemblers.forEach(machine => {
+            const itemConfig = CONFIG.items[machine.recipe];
+            if (itemConfig && itemConfig.recipe) {
+                // 检查原料
+                let hasMaterials = true;
+                for (let [material, amount] of Object.entries(itemConfig.recipe)) {
+                    if ((state.resources[material] || 0) < amount) {
+                        hasMaterials = false;
+                        break;
+                    }
+                }
+
+                if (hasMaterials && powerRatio > 0) {
+                    assemblerPowerConsumed += 77.5;
+                    // 生产进度（电力不足时速度降低）
+                    const craftingSpeed = CONFIG.items['组装机1型'].craftingSpeed || 0.5;
+                    const baseTime = itemConfig.time || 1;
+                    const progressPerTick = (craftingSpeed / baseTime) * powerRatio;
+
+                    if (!machine.progress) machine.progress = 0;
+                    machine.progress += progressPerTick;
+
+                    // 完成生产
+                    if (machine.progress >= 1) {
+                        // 消耗原料
+                        for (let [material, amount] of Object.entries(itemConfig.recipe)) {
+                            state.resources[material] -= amount;
+                        }
+                        // 产出产品
+                        const output = itemConfig.output || 1;
+                        state.resources[machine.recipe] = (state.resources[machine.recipe] || 0) + output;
+                        machine.progress = 0;
+                        // 不显示日志避免刷屏
+                    }
+                }
+            }
+        });
+    }
+    
+    // 抽水泵抽水（检查暂停状态）
+    let totalWaterPumped = 0;
+    state.machines.forEach(machine => {
+        if (machine.type === '抽水泵' && !machine.paused) {
+            // 泵浦速率 1200/s
+            const waterPumped = 1200;
+            totalWaterPumped += waterPumped;
+        }
+    });
+    if (totalWaterPumped > 0) {
+        state.resources['水'] += totalWaterPumped;
+    }
+
+    // 研究中心自动消耗红色科技瓶进行研究
+    const labs = state.machines.filter(m => m.type === '研究中心' && !m.paused);
+    if (labs.length > 0 && state.techs['科研基础']) {
+        // 计算总电力消耗
+        const totalPowerNeeded = labs.length * 60; // 每个研究中心60kw
+        if (state.power.generated >= totalPowerNeeded) {
+            state.power.consumed = totalPowerNeeded;
+
+            // 每个研究中心根据研究速度工作（研究速度1 = 5秒消耗1个红瓶）
+            labs.forEach(lab => {
+                if (!lab.researchProgress) lab.researchProgress = 0;
+                const researchSpeed = CONFIG.items['研究中心'].researchSpeed || 1;
+                lab.researchProgress += researchSpeed; // 每秒增加研究速度值
+
+                // 基础研究时间5秒，研究速度越高完成越快
+                const researchTime = 5 / researchSpeed;
+                if (lab.researchProgress >= 5) { // 5秒完成一个研究周期
+                    if ((state.resources['红色科技瓶'] || 0) >= 1) {
+                        state.resources['红色科技瓶'] -= 1;
+                        lab.researchProgress = 0;
+                        // 随机解锁一个未解锁的科技（如果有）
+                        unlockRandomTech();
+                    }
+                }
+            });
+        } else {
+            // 电力不足，研究中心停止工作
+            state.power.consumed = state.power.generated;
+        }
+    } else {
+        state.power.consumed = 0;
+    }
+
+    // 更新电力显示
+    updatePowerDisplay();
+
+    // 雷达扫描和预警
+    const radarCount = state.resources['雷达'] || 0;
+    if (radarCount > 0) {
+        const radarPowerNeeded = radarCount * 300; // 每个雷达300kw
+        if (state.power.generated >= radarPowerNeeded) {
+            state.power.consumed += radarPowerNeeded;
+            // 雷达提前预警虫族攻击
+            if (state.enemy.attackTimer <= 60 && state.enemy.attackTimer > 55) {
+                log(`📡 雷达探测到虫族正在集结！预计 ${state.enemy.attackTimer} 秒后到达！`, 'warning');
+            }
+        }
+    }
+
+    // 虫族攻击倒计时
+    state.enemy.attackTimer--;
+    if (state.enemy.attackTimer <= 0) {
+        state.enemy.attackTimer = 300;
+        triggerEnemyAttack();
+    }
+    
+    // 更新UI
+    const timerEl = document.getElementById('attack-timer');
+    if (timerEl) {
+        timerEl.innerText = state.enemy.attackTimer;
+        // 根据倒计时添加动画效果
+        timerEl.classList.remove('countdown-active', 'countdown-urgent');
+        if (state.enemy.attackTimer <= 30) {
+            timerEl.classList.add('countdown-urgent');
+        } else if (state.enemy.attackTimer <= 60) {
+            timerEl.classList.add('countdown-active');
+        }
+    }
+    updateResourceList();
+    updateMachineList();
+    updateCombatStatus();
+}
+
+// 虫族攻击
+// 更新电力显示
+function updatePowerDisplay() {
+    // 更新发电量
+    const powerGenEl = document.getElementById('power-gen');
+    if (powerGenEl) {
+        const generated = state.power.generated || 0;
+        const consumed = state.power.consumed || 0;
+        const powerBalance = generated - consumed;
+        const balanceColor = powerBalance >= 0 ? '#27ae60' : '#e74c3c';
+        powerGenEl.innerHTML = `${formatPower(generated)} <span style="color:${balanceColor};">(${powerBalance >= 0 ? '+' : ''}${formatPower(powerBalance)})</span>`;
+    }
+
+    // 更新蒸汽条
+    const steamBarEl = document.getElementById('steam-bar');
+    const steamAmountEl = document.getElementById('steam-amount');
+    if (steamBarEl && steamAmountEl) {
+        const steam = state.power.steam || 0;
+        // 假设最大蒸汽储备为10000
+        const maxSteam = 10000;
+        const steamPercent = Math.min(100, (steam / maxSteam) * 100);
+        steamBarEl.style.width = `${steamPercent}%`;
+        steamAmountEl.innerText = formatNumber(steam);
+    }
+}
+
+function triggerEnemyAttack() {
+    const bugCount = state.enemy.bugs;
+    const nestCount = state.enemy.nests;
+
+    log(`🐛 虫族攻击！${bugCount}只虫子从${nestCount}个虫巢涌出！`, 'danger');
+
+    // 检查玩家是否有防御装备
+    const hasArmor = state.resources['轻型装甲'] > 0;
+    const hasAmmo = state.resources['标准弹匣'] > 0;
+    const hasSubmachineGun = state.resources['冲锋枪'] > 0;
+    const turretCount = state.resources['机枪炮塔'] || 0;
+
+    // 计算机枪炮塔的防御
+    let turretDamage = 0;
+    let turretAmmoUsed = 0;
+    if (turretCount > 0 && state.resources['标准弹匣'] > 0) {
+        // 每个机枪炮塔每秒射速10发，每次攻击持续3秒
+        const maxAmmoNeeded = turretCount * 30; // 每个炮塔30发子弹
+        turretAmmoUsed = Math.min(state.resources['标准弹匣'], maxAmmoNeeded);
+        state.resources['标准弹匣'] -= turretAmmoUsed;
+        turretDamage = turretAmmoUsed * 5; // 每发子弹5伤害
+        log(`🎯 机枪炮塔自动射击！消耗 ${turretAmmoUsed} 发子弹，造成 ${turretDamage} 伤害！`, 'success');
+    }
+
+    if (!hasArmor && !hasAmmo && !hasSubmachineGun && turretCount === 0) {
+        // 无防御，损失机器
+        const machineLoss = Math.min(state.machines.length, Math.floor(bugCount / 5));
+        if (machineLoss > 0) {
+            for (let i = 0; i < machineLoss; i++) {
+                state.machines.pop();
+            }
+            log(`💥 虫族摧毁了 ${machineLoss} 台机器！快建立防御！`, 'danger');
+        }
+
+        // 损失资源
+        const resourceLoss = Math.floor(bugCount / 3);
+        if (resourceLoss > 0) {
+            Object.keys(state.resources).forEach(r => {
+                if (state.resources[r] > 0) {
+                    state.resources[r] = Math.max(0, state.resources[r] - resourceLoss);
+                }
+            });
+            log(`💥 虫族掠夺了资源！`, 'danger');
+        }
+    } else {
+        // 有防御，进行战斗
+        let damageDealt = turretDamage;
+
+        // 冲锋枪攻击（如果有）
+        if (hasSubmachineGun && state.resources['标准弹匣'] > 0) {
+            const smgAmmoUsed = Math.min(state.resources['标准弹匣'], Math.ceil(bugCount / 5));
+            state.resources['标准弹匣'] -= smgAmmoUsed;
+            damageDealt += smgAmmoUsed * 50; // 冲锋枪每发50伤害
+            log(`🔫 冲锋枪射击！消耗 ${smgAmmoUsed} 发子弹！`, 'success');
+        }
+
+        // 使用弹匣攻击（手动防御）
+        if (hasAmmo && damageDealt === 0) {
+            const ammoUsed = Math.min(state.resources['标准弹匣'], Math.ceil(bugCount / 10));
+            state.resources['标准弹匣'] -= ammoUsed;
+            damageDealt += ammoUsed * 50; // 每个弹匣50伤害
+            log(`🔫 消耗 ${ammoUsed} 个标准弹匣进行反击！`, 'success');
+        }
+
+        // 装甲减伤
+        let damageTaken = bugCount * 2; // 每只虫子2点伤害
+        if (hasArmor) {
+            damageTaken = Math.floor(damageTaken * 0.7); // 轻型装甲减少30%伤害
+            log(`🛡️ 轻型装甲减少了伤害！`, 'success');
+        }
+
+        // 计算战果
+        const bugsKilled = Math.floor(damageDealt / 10);
+        state.enemy.bugs = Math.max(5, state.enemy.bugs - bugsKilled);
+
+        if (bugsKilled > 0) {
+            log(`☠️ 击杀了 ${bugsKilled} 只虫子！`, 'success');
+        }
+
+        // 虫族会补充兵力
+        state.enemy.bugs += Math.floor(nestCount * 2);
+
+        log(`⚔️ 战斗结束！剩余虫子: ${state.enemy.bugs}`, 'warning');
+    }
+
+    // 增加威胁等级
+    state.enemy.threatLevel++;
+    const threatEl = document.getElementById('threat-level');
+    if (threatEl) {
+        threatEl.innerText = `⚠️ 威胁等级: ${state.enemy.threatLevel}`;
+    }
+}
+
+// 更新战斗状态显示
+function updateCombatStatus() {
+    // 可以在这里添加更多战斗相关的UI更新
+}
+
+// 更新机器列表显示（分类显示）
+function updateMachineList() {
+    // 按类型分组
+    const miners = state.machines.filter(m => m.type === '热能采矿机');
+    const furnaces = state.machines.filter(m => m.type === '石炉');
+    const pumps = state.machines.filter(m => m.type === '抽水泵');
+    const boilers = state.machines.filter(m => m.type === '锅炉');
+    const steamEngines = state.machines.filter(m => m.type === '蒸汽机');
+    const labs = state.machines.filter(m => m.type === '研究中心');
+    const assemblers = state.machines.filter(m => m.type === '组装机1型');
+
+    // 更新采矿设备列表
+    updateMinerList(miners);
+    // 更新冶炼设备列表
+    updateFurnaceList(furnaces);
+    // 更新发电设备列表
+    updatePowerList(pumps, boilers, steamEngines);
+    // 更新科研设备列表
+    updateLabList(labs);
+    // 更新组装机列表
+    updateAssemblerList(assemblers);
+}
+
+// 更新采矿设备列表
+function updateMinerList(miners) {
+    const container = document.getElementById('miner-list');
+    if (!container) return;
+    
+    if (miners.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的采矿设备</div>';
+        return;
+    }
+    
+    // 按开采资源分组
+    const groups = {};
+    miners.forEach(m => {
+        if (!groups[m.targetResource]) {
+            groups[m.targetResource] = [];
+        }
+        groups[m.targetResource].push(m);
+    });
+    
+    container.innerHTML = Object.entries(groups).map(([resource, machines]) => {
+        const count = machines.length;
+        const avgFuel = machines.reduce((sum, m) => sum + m.fuel, 0) / count;
+        const allPaused = machines.every(m => m.paused);
+        const fuelPercent = Math.min(100, (avgFuel / 100) * 100);
+        const fuelColor = fuelPercent > 50 ? '#27ae60' : fuelPercent > 20 ? '#f39c12' : '#e74c3c';
+        const machineIds = JSON.stringify(machines.map(m => m.id));
+        
+        // 获取资源背景色
+        const bgColor = CONFIG.resources[resource]?.bgColor || 'rgba(45, 45, 55, 0.8)';
+        const resourceColor = CONFIG.resources[resource]?.color || '#9090a0';
+
+        return `<div class="machine-card" style="background: ${bgColor}; border: 1px solid ${resourceColor}; position: relative;">
+            <div style="position: absolute; top: 8px; right: 8px;">
+                <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+            </div>
+            <div class="machine-header" style="padding-right: 60px;">
+                <b>⛏️ 采矿机 × ${count}</b>
+                <span style="color:${resourceColor};font-size:0.85rem;">开采: ${resource}</span>
+            </div>
+            <div class="machine-stats">
+                平均燃料: <div style="display:inline-block;width:100px;height:10px;background:rgba(50,50,60,0.8);border-radius:5px;overflow:hidden;vertical-align:middle;margin-left:5px;">
+                    <div style="width:${fuelPercent}%;height:100%;background:${fuelColor};transition:width 0.3s;"></div>
+                </div> ${Math.floor(avgFuel)}<br>
+                <span style="color:${allPaused ? '#e74c3c' : '#27ae60'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-build" onclick='fuelAllMachines(${machineIds})' style="flex:1;">⛽ 加燃料</button>
+                <button class="btn-build" onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'};">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// 更新冶炼设备列表
+function updateFurnaceList(furnaces) {
+    const container = document.getElementById('furnace-list');
+    if (!container) return;
+    
+    if (furnaces.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的冶炼设备</div>';
+        return;
+    }
+    
+    // 按冶炼配方分组
+    const groups = {};
+    furnaces.forEach(m => {
+        if (!groups[m.recipe]) {
+            groups[m.recipe] = [];
+        }
+        groups[m.recipe].push(m);
+    });
+    
+    container.innerHTML = Object.entries(groups).map(([recipe, machines]) => {
+        const count = machines.length;
+        const avgFuel = machines.reduce((sum, m) => sum + m.fuel, 0) / count;
+        const avgProgress = machines.reduce((sum, m) => sum + (m.progress || 0), 0) / count;
+        const allPaused = machines.every(m => m.paused);
+        const fuelPercent = Math.min(100, (avgFuel / 100) * 100);
+        const fuelColor = fuelPercent > 50 ? '#27ae60' : fuelPercent > 20 ? '#f39c12' : '#e74c3c';
+        const progressPercent = Math.min(100, (avgProgress || 0) * 100);
+        const machineIds = JSON.stringify(machines.map(m => m.id));
+        
+        // 获取产品背景色
+        const bgColor = CONFIG.products[recipe]?.bgColor || 'rgba(45, 45, 55, 0.8)';
+        const recipeColor = CONFIG.products[recipe]?.color || '#9090a0';
+
+        return `<div class="machine-card" style="background: ${bgColor}; border: 1px solid ${recipeColor}; position: relative;">
+            <div style="position: absolute; top: 8px; right: 8px;">
+                <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+            </div>
+            <div class="machine-header" style="padding-right: 60px;">
+                <b>🔥 石炉 × ${count}</b>
+                <span style="color:${recipeColor};font-size:0.85rem;">冶炼: ${recipe}</span>
+            </div>
+            <div class="machine-stats">
+                平均燃料: <div style="display:inline-block;width:100px;height:10px;background:rgba(50,50,60,0.8);border-radius:5px;overflow:hidden;vertical-align:middle;margin-left:5px;">
+                    <div style="width:${fuelPercent}%;height:100%;background:${fuelColor};transition:width 0.3s;"></div>
+                </div> ${Math.floor(avgFuel)}<br>
+                平均进度: <div style="display:inline-block;width:100px;height:6px;background:rgba(50,50,60,0.8);border-radius:3px;overflow:hidden;vertical-align:middle;margin-left:5px;margin-top:5px;">
+                    <div style="width:${progressPercent}%;height:100%;background:#e74c3c;transition:width 0.3s;"></div>
+                </div> ${Math.floor(progressPercent)}%<br>
+                <span style="color:${allPaused ? '#e74c3c' : '#27ae60'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-build" onclick='fuelAllFurnaces(${machineIds})' style="flex:1;">⛽ 加燃料</button>
+                <button class="btn-build" onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'};">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// 更新发电设备列表
+function updatePowerList(pumps, boilers, steamEngines) {
+    const container = document.getElementById('power-list');
+    if (!container) return;
+    
+    if (pumps.length === 0 && boilers.length === 0 && steamEngines.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的发电设备</div>';
+        return;
+    }
+    
+    let html = '';
+    
+    // 抽水泵
+    if (pumps.length > 0) {
+        const allPaused = pumps.every(m => m.paused);
+        const machineIds = JSON.stringify(pumps.map(m => m.id));
+        html += `<div class="machine-card" style="position: relative;">
+            <div style="position: absolute; top: 8px; right: 8px;">
+                <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+            </div>
+            <div class="machine-header" style="padding-right: 60px;">
+                <b>💧 抽水泵 × ${pumps.length}</b>
+                <span style="color:#9090a0;font-size:0.85rem;">抽取水体</span>
+            </div>
+            <div class="machine-stats">
+                <span style="color:${allPaused ? '#e74c3c' : '#3498db'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span><br>
+                泵浦速率: 1200/s
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-build" onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'};">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+            </div>
+        </div>`;
+    }
+    
+    // 锅炉
+    if (boilers.length > 0) {
+        const avgFuel = boilers.reduce((sum, m) => sum + m.fuel, 0) / boilers.length;
+        const allPaused = boilers.every(m => m.paused);
+        const fuelPercent = Math.min(100, (avgFuel / 100) * 100);
+        const fuelColor = fuelPercent > 50 ? '#27ae60' : fuelPercent > 20 ? '#f39c12' : '#e74c3c';
+        const machineIds = JSON.stringify(boilers.map(m => m.id));
+        html += `<div class="machine-card" style="position: relative;">
+            <div style="position: absolute; top: 8px; right: 8px;">
+                <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+            </div>
+            <div class="machine-header" style="padding-right: 60px;">
+                <b>🔥 锅炉 × ${boilers.length}</b>
+                <span style="color:#9090a0;font-size:0.85rem;">产生蒸汽</span>
+            </div>
+            <div class="machine-stats">
+                平均燃料: <div style="display:inline-block;width:100px;height:10px;background:rgba(50,50,60,0.8);border-radius:5px;overflow:hidden;vertical-align:middle;margin-left:5px;">
+                    <div style="width:${fuelPercent}%;height:100%;background:${fuelColor};transition:width 0.3s;"></div>
+                </div> ${Math.floor(avgFuel)}<br>
+                <span style="color:${allPaused ? '#e74c3c' : '#27ae60'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span><br>
+                蒸汽产量: 60/s
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-build" onclick='fuelAllBoilers(${machineIds})' style="flex:1;">⛽ 加燃料</button>
+                <button class="btn-build" onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'};">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+            </div>
+        </div>`;
+    }
+    
+    // 蒸汽机
+    if (steamEngines.length > 0) {
+        const allPaused = steamEngines.every(m => m.paused);
+        const machineIds = JSON.stringify(steamEngines.map(m => m.id));
+        html += `<div class="machine-card" style="position: relative;">
+            <div style="position: absolute; top: 8px; right: 8px;">
+                <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+            </div>
+            <div class="machine-header" style="padding-right: 60px;">
+                <b>⚡ 蒸汽机 × ${steamEngines.length}</b>
+                <span style="color:#9090a0;font-size:0.85rem;">发电</span>
+            </div>
+            <div class="machine-stats">
+                <span style="color:${allPaused ? '#e74c3c' : '#f39c12'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span><br>
+                蒸汽消耗: 30/s<br>
+                发电功率: 900kw
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class="btn-build" onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'};">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+            </div>
+        </div>`;
+    }
+    
+    container.innerHTML = html;
+}
+
+// 更新科研设备列表
+function updateLabList(labs) {
+    const container = document.getElementById('lab-list');
+    if (!container) return;
+
+    if (labs.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的科研设备</div>';
+        return;
+    }
+
+    const allPaused = labs.every(m => m.paused);
+    const machineIds = JSON.stringify(labs.map(m => m.id));
+
+    container.innerHTML = `<div class="machine-card" style="position: relative;">
+        <div style="position: absolute; top: 8px; right: 8px;">
+            <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+        </div>
+        <div class="machine-header" style="padding-right: 60px;">
+            <b>🔬 研究中心 × ${labs.length}</b>
+            <span style="color:#9090a0;font-size:0.85rem;">科研</span>
+        </div>
+        <div class="machine-stats">
+            <span style="color:${allPaused ? '#e74c3c' : '#9b59b6'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span><br>
+            自动研究科技
+        </div>
+        <div style="display:flex;gap:8px;">
+            <button class='btn-build' onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'}">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+        </div>
+    </div>`;
+}
+
+// 更新组装机列表
+function updateAssemblerList(assemblers) {
+    const container = document.getElementById('assembler-list');
+    if (!container) return;
+
+    if (assemblers.length === 0) {
+        container.innerHTML = '<div style="text-align:center;color:#9090a0;padding:20px;">暂无放置的组装机</div>';
+        return;
+    }
+
+    // 按生产配方分组
+    const groups = {};
+    assemblers.forEach(m => {
+        if (!groups[m.recipe]) {
+            groups[m.recipe] = [];
+        }
+        groups[m.recipe].push(m);
+    });
+
+    container.innerHTML = Object.entries(groups).map(([recipe, machines]) => {
+        const count = machines.length;
+        const avgProgress = machines.reduce((sum, m) => sum + (m.progress || 0), 0) / count;
+        const allPaused = machines.every(m => m.paused);
+        const progressPercent = Math.min(100, (avgProgress || 0) * 100);
+        const machineIds = JSON.stringify(machines.map(m => m.id));
+
+        return `<div class="machine-card" style="position: relative;">
+            <div style="position: absolute; top: 8px; right: 8px;">
+                <button onclick='removeMachinesBatch(${machineIds})' style="padding: 4px 8px; background: rgba(231, 76, 60, 0.7); border: none; border-radius: 4px; color: #fff; cursor: pointer; font-size: 0.75rem;" title="拆除设备">🗑️ 拆除</button>
+            </div>
+            <div class="machine-header" style="padding-right: 60px;">
+                <b>🤖 组装机1型 × ${count}</b>
+                <span style="color:#9090a0;font-size:0.85rem;">生产: ${recipe}</span>
+            </div>
+            <div class="machine-stats">
+                平均进度: <div style="display:inline-block;width:100px;height:6px;background:rgba(50,50,60,0.8);border-radius:3px;overflow:hidden;vertical-align:middle;margin-left:5px;">
+                    <div style="width:${progressPercent}%;height:100%;background:#27ae60;transition:width 0.3s;"></div>
+                </div> ${Math.floor(progressPercent)}%<br>
+                <span style="color:${allPaused ? '#e74c3c' : '#27ae60'};">${allPaused ? '⏸️ 已暂停' : '● 运行中'}</span>
+            </div>
+            <div style="display:flex;gap:8px;">
+                <button class='btn-build' onclick='toggleMachinesPause(${machineIds})' style="flex:1;background:${allPaused ? 'rgba(39, 174, 96, 0.7)' : 'rgba(231, 76, 60, 0.7)'}">${allPaused ? '▶️ 启动' : '⏸️ 暂停'}</button>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// 暂停/启动一组机器
+function toggleMachinesPause(machineIds) {
+    const machines = state.machines.filter(m => machineIds.includes(m.id));
+    if (machines.length === 0) return;
+    
+    // 检查当前状态，如果全部暂停则启动，否则暂停
+    const allPaused = machines.every(m => m.paused);
+    const newState = !allPaused;
+    
+    machines.forEach(m => {
+        m.paused = newState;
+    });
+    
+    const typeName = machines[0].type;
+    if (newState) {
+        log(`⏸️ 已暂停 ${machines.length} 台${typeName}`, 'warning');
+    } else {
+        log(`▶️ 已启动 ${machines.length} 台${typeName}`, 'success');
+    }
+    
+    updateMachineList();
+}
+
+// 为一组机器添加燃料
+function fuelAllMachines(machineIds) {
+    let fueledCount = 0;
+    machineIds.forEach(id => {
+        const machine = state.machines.find(m => m.id === id);
+        if (machine && machine.type === '热能采矿机') {
+            if (state.resources['煤矿'] >= 1) {
+                state.resources['煤矿']--;
+                machine.fuel += 100;
+                fueledCount++;
+            } else if (state.resources['木材'] >= 1) {
+                state.resources['木材']--;
+                machine.fuel += 50;
+                fueledCount++;
+            }
+        }
+    });
+    if (fueledCount > 0) {
+        log(`为 ${fueledCount} 台采矿机添加了燃料`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 为一组石炉添加燃料
+function fuelAllFurnaces(machineIds) {
+    let fueledCount = 0;
+    machineIds.forEach(id => {
+        const machine = state.machines.find(m => m.id === id);
+        if (machine && machine.type === '石炉') {
+            if (state.resources['煤矿'] >= 1) {
+                state.resources['煤矿']--;
+                machine.fuel += 100;
+                fueledCount++;
+            } else if (state.resources['木材'] >= 1) {
+                state.resources['木材']--;
+                machine.fuel += 50;
+                fueledCount++;
+            }
+        }
+    });
+    if (fueledCount > 0) {
+        log(`为 ${fueledCount} 台石炉添加了燃料`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 为一组锅炉添加燃料
+function fuelAllBoilers(machineIds) {
+    let fueledCount = 0;
+    machineIds.forEach(id => {
+        const machine = state.machines.find(m => m.id === id);
+        if (machine && machine.type === '锅炉') {
+            if (state.resources['煤矿'] >= 1) {
+                state.resources['煤矿']--;
+                machine.fuel += 100;
+                fueledCount++;
+            } else if (state.resources['木材'] >= 1) {
+                state.resources['木材']--;
+                machine.fuel += 50;
+                fueledCount++;
+            }
+        }
+    });
+    if (fueledCount > 0) {
+        log(`为 ${fueledCount} 台锅炉添加了燃料`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 回收一组机器
+function removeAllMachines(machineIds) {
+    const count = machineIds.length;
+    machineIds.forEach(id => {
+        const index = state.machines.findIndex(m => m.id === id);
+        if (index > -1) {
+            const machine = state.machines[index];
+            state.machines.splice(index, 1);
+            if (machine.type === '热能采矿机') {
+                state.resources['热能采矿机']++;
+            } else if (machine.type === '石炉') {
+                state.resources['石炉']++;
+            } else if (machine.type === '抽水泵') {
+                state.resources['抽水泵']++;
+            } else if (machine.type === '锅炉') {
+                state.resources['锅炉']++;
+            } else if (machine.type === '蒸汽机') {
+                state.resources['蒸汽机']++;
+            }
+        }
+    });
+    log(`回收了 ${count} 台机器`, 'success');
+    updateResourceList();
+    updateMachineList();
+}
+
+// 批量拆除机器（供按钮调用）
+function removeMachinesBatch(machineIds) {
+    removeAllMachines(machineIds);
+}
+
+// 全局为所有采矿机添加燃料
+function fuelAllMachinesGlobal() {
+    const miners = state.machines.filter(m => m.type === '热能采矿机');
+    if (miners.length === 0) {
+        log('没有放置的采矿机', 'warning');
+        return;
+    }
+    
+    let fueledCount = 0;
+    let coalUsed = 0;
+    let woodUsed = 0;
+    
+    miners.forEach(machine => {
+        if (state.resources['煤矿'] >= 1) {
+            state.resources['煤矿']--;
+            machine.fuel += 100;
+            fueledCount++;
+            coalUsed++;
+        } else if (state.resources['木材'] >= 1) {
+            state.resources['木材']--;
+            machine.fuel += 50;
+            fueledCount++;
+            woodUsed++;
+        }
+    });
+    
+    if (fueledCount > 0) {
+        log(`为 ${fueledCount}/${miners.length} 台采矿机添加了燃料（煤矿:${coalUsed} 木材:${woodUsed}）`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 全局为所有石炉添加燃料
+function fuelAllFurnacesGlobal() {
+    const furnaces = state.machines.filter(m => m.type === '石炉');
+    if (furnaces.length === 0) {
+        log('没有放置的石炉', 'warning');
+        return;
+    }
+    
+    let fueledCount = 0;
+    let coalUsed = 0;
+    let woodUsed = 0;
+    
+    furnaces.forEach(machine => {
+        if (state.resources['煤矿'] >= 1) {
+            state.resources['煤矿']--;
+            machine.fuel += 100;
+            fueledCount++;
+            coalUsed++;
+        } else if (state.resources['木材'] >= 1) {
+            state.resources['木材']--;
+            machine.fuel += 50;
+            fueledCount++;
+            woodUsed++;
+        }
+    });
+    
+    if (fueledCount > 0) {
+        log(`为 ${fueledCount}/${furnaces.length} 台石炉添加了燃料（煤矿:${coalUsed} 木材:${woodUsed}）`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 全局为所有锅炉添加燃料
+function fuelAllBoilersGlobal() {
+    const boilers = state.machines.filter(m => m.type === '锅炉');
+    if (boilers.length === 0) {
+        log('没有放置的锅炉', 'warning');
+        return;
+    }
+    
+    let fueledCount = 0;
+    let coalUsed = 0;
+    let woodUsed = 0;
+    
+    boilers.forEach(machine => {
+        if (state.resources['煤矿'] >= 1) {
+            state.resources['煤矿']--;
+            machine.fuel += 100;
+            fueledCount++;
+            coalUsed++;
+        } else if (state.resources['木材'] >= 1) {
+            state.resources['木材']--;
+            machine.fuel += 50;
+            fueledCount++;
+            woodUsed++;
+        }
+    });
+    
+    if (fueledCount > 0) {
+        log(`为 ${fueledCount}/${boilers.length} 台锅炉添加了燃料（煤矿:${coalUsed} 木材:${woodUsed}）`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 一键为所有机器添加燃料
+function fuelAllGlobal() {
+    const allMachines = state.machines;
+    if (allMachines.length === 0) {
+        log('没有放置的机器', 'warning');
+        return;
+    }
+    
+    let fueledCount = 0;
+    let coalUsed = 0;
+    let woodUsed = 0;
+    
+    allMachines.forEach(machine => {
+        if (state.resources['煤矿'] >= 1) {
+            state.resources['煤矿']--;
+            machine.fuel += 100;
+            fueledCount++;
+            coalUsed++;
+        } else if (state.resources['木材'] >= 1) {
+            state.resources['木材']--;
+            machine.fuel += 50;
+            fueledCount++;
+            woodUsed++;
+        }
+    });
+    
+    if (fueledCount > 0) {
+        log(`🔥 一键添加燃料完成！${fueledCount}/${allMachines.length} 台机器已加燃料（煤矿:${coalUsed} 木材:${woodUsed}）`, 'success');
+        updateResourceList();
+        updateMachineList();
+    } else {
+        log('没有可用的燃料（需要煤矿或木材）', 'warning');
+    }
+}
+
+// 保存游戏（自动保存）
+let lastSaveTime = Date.now();
+function saveGame() {
+    try {
+        localStorage.setItem('factorio_newgame_save', JSON.stringify(state));
+        lastSaveTime = Date.now();
+        // 每10分钟（600000毫秒）显示一次自动保存提示
+        if (Math.floor(lastSaveTime / 600000) % 2 === 0) {
+            showAutoSaveIndicator();
+        }
+    } catch (e) {
+        console.error('保存失败:', e);
+    }
+}
+
+// 显示自动保存指示器
+function showAutoSaveIndicator() {
+    const indicator = document.getElementById('autosave-indicator');
+    if (indicator) {
+        indicator.style.opacity = '1';
+        setTimeout(() => {
+            indicator.style.opacity = '0';
+        }, 1500);
+    }
+}
+
+// 手动保存游戏
+function saveGameManual() {
+    try {
+        localStorage.setItem('factorio_newgame_save', JSON.stringify(state));
+        log('💾 游戏已手动保存', 'success');
+        // 显示保存成功动画
+        showSaveAnimation();
+    } catch (e) {
+        console.error('保存失败:', e);
+        log('❌ 保存失败', 'warning');
+    }
+}
+
+// 显示保存成功动画
+function showSaveAnimation() {
+    const notification = document.createElement('div');
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #27ae60, #2ecc71);
+        color: white;
+        padding: 15px 25px;
+        border-radius: 8px;
+        font-weight: bold;
+        z-index: 10000;
+        animation: slideIn 0.3s ease, fadeOut 0.3s ease 2s forwards;
+        box-shadow: 0 4px 15px rgba(46, 204, 113, 0.4);
+    `;
+    notification.innerHTML = '💾 游戏已保存';
+    document.body.appendChild(notification);
+    setTimeout(() => notification.remove(), 2500);
+}
+
+// 重置游戏
+function resetGame() {
+    if (!confirm('确定要重置游戏吗？所有进度将会丢失！')) {
+        return;
+    }
+
+    // 清除存档
+    localStorage.removeItem('factorio_newgame_save');
+
+    // 重置游戏状态
+    state.resources = {
+        '铁矿': 20,
+        '铜矿': 10,
+        '石矿': 30,
+        '煤矿': 20,
+        '原油': 0,
+        '铀矿': 0,
+        '木材': 15,
+        '水': 0,
+        '铁板': 0,
+        '铜板': 0,
+        '铁齿轮': 0,
+        '基础传送带': 0,
+        '石砖': 0,
+        '热能采矿机': 0,
+        '石炉': 0,
+        '标准弹匣': 0,
+        '轻型装甲': 0,
+        '铜线': 0,
+        '电路板': 0,
+        '研究中心': 0,
+        '电力机械臂': 0,
+        '管道': 0,
+        '抽水泵': 0,
+        '锅炉': 0,
+        '蒸汽机': 0,
+        '红色科技瓶': 0,
+        '组装机1型': 0
+    };
+    state.machines = [];
+    state.enemy = {
+        nests: 3,
+        bugs: 15,
+        attackTimer: 300,
+        threatLevel: 1
+    };
+    state.techs = {
+        '基础电学': false,
+        '蒸汽动力': false,
+        '科研基础': false,
+        '自动化': false
+    };
+    state.power = {
+        generated: 0,
+        consumed: 0,
+        steam: 0
+    };
+
+    // 更新UI
+    updateResourceList();
+    updateCategoryList();
+    updateTechTree();
+    updateUnlockedItems();
+    updateMachineList();
+
+    log('🔄 游戏已重置', 'warning');
+    log('异星工厂 - 虫族威胁 重新初始化', 'success');
+}
+
+// 加载游戏
+function loadGame() {
+    try {
+        const saved = localStorage.getItem('factorio_newgame_save');
+        if (saved) {
+            const data = JSON.parse(saved);
+            // 合并保存的数据到当前状态
+            if (data.resources) state.resources = data.resources;
+            if (data.machines) state.machines = data.machines;
+            if (data.enemy) state.enemy = data.enemy;
+            if (data.techs) state.techs = data.techs;
+            if (data.power) state.power = data.power;
+            log('💾 存档已加载', 'success');
+            return true;
+        }
+    } catch (e) {
+        console.error('加载失败:', e);
+    }
+    return false;
+}
+
+function init() {
+    // 尝试加载存档
+    const hasSave = loadGame();
+
+    updateResourceList();
+    updateCategoryList();
+    updateTechTree();
+    updateUnlockedItems();
+
+    // 恢复面板的折叠状态
+    restorePanelStates();
+
+    if (!hasSave) {
+        log('异星工厂 - 虫族威胁 初始化完成');
+        log('⚠️ 警告：虫族部落正在附近活动，请尽快建立防御！', 'warning');
+        log('🔬 提示：收集10个铜板可研究"基础电学"科技，解锁电子工业！', 'success');
+    } else {
+        log('🎮 欢迎回来！游戏已自动恢复', 'success');
+    }
+
+    // 每秒保存一次
+    setInterval(saveGame, 1000);
+    // 游戏主循环
+    setInterval(gameTick, 1000);
+}
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+} else {
+    init();
+}
+</script>
+</body>
+</html>
